@@ -1,5 +1,5 @@
 import { preload } from './assets.js'
-import { touch, measure, toggleSideways } from './viewport.js'
+import { touch, viewport, measure, toggleSideways } from './viewport.js'
 import './style.css'
 import {
   createIcons,
@@ -94,6 +94,8 @@ try {
 let mode = 'menu',
   stage,
   game,
+  focusTimer,
+  resultReady = 0,
   index = 0,
   angle = 0,
   prev = 0,
@@ -118,6 +120,7 @@ $('audio').onclick = () => {
 }
 function change(to) {
   mode = to
+  clearTimeout(focusTimer)
   soundtrack(to, game?.section() ?? 0)
   document.body.classList.toggle('result', mode === 'over')
   for (const [id, visible] of Object.entries({
@@ -133,43 +136,74 @@ function change(to) {
     game?.clear()
   }
   resize()
+  // Fill the canvas before the browser can show the previous scene.
+  if (to === 'viewer' || to === 'over') showCharacter(performance.now())
 }
 function resize() {
+  const wasWide = viewport.width > viewport.height
+  const wasTurned = viewport.turned
   measure(['play', 'paused', 'over'].includes(mode))
-  if (mode !== 'menu' && mode !== 'paused') stage?.resize(settings.quality, settings.shadows)
-  if (mode === 'play') game?.resize()
+  // Safari sends resize events for browser chrome as well as real rotations.
+  const isWide = viewport.width > viewport.height
+  if (wasTurned !== viewport.turned || wasWide !== isWide) game?.clear()
+  if (mode !== 'menu') stage?.resize(settings.quality, settings.shadows)
+  if (mode === 'play' || mode === 'paused') game?.resize()
+  if (mode === 'paused') game.drawScene()
 }
 
-let pendingResize
+let pendingResize = false
 function queueResize() {
-  cancelAnimationFrame(pendingResize)
-  pendingResize = requestAnimationFrame(() => {
-    game?.clear()
-    resize()
-  })
+  pendingResize = true
 }
 window.addEventListener('resize', queueResize)
 window.visualViewport?.addEventListener('resize', queueResize)
 window.addEventListener('orientationchange', queueResize)
-$('rotate').onclick = () => {
-  toggleSideways()
-  game?.clear()
-  resize()
+// A swipe across a control or the release of a gesture from a previous screen
+// must not activate a navigation button. Keep keyboard and assistive clicks.
+function onTap(button, action) {
+  let press
+  button.onpointerdown = (e) => {
+    // Repeated gameplay taps can still be arriving as the result appears.
+    if (mode === 'over' && performance.now() < resultReady) {
+      press = null
+      return
+    }
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY }
+  }
+  button.onpointermove = button.onpointerup = (e) => {
+    if (press?.id !== e.pointerId) return
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 13) press = null
+    else if (e.type === 'pointerup') press.released = true
+  }
+  button.onpointercancel = () => (press = null)
+  button.onclick = (e) => {
+    const intentional = !e.detail || press?.released
+    press = null
+    if (intentional) action()
+  }
 }
+onTap($('rotate'), () => {
+  toggleSideways()
+  resize()
+})
 
-function dialog(title, html, buttons) {
-  $('content').innerHTML = '<h2>' + title + '</h2>' + html
-  buttons.forEach(([label, fn], i) => {
+function dialog(title, html, buttons, panel = '') {
+  const modal = $('modal')
+  modal.dataset.panel = panel
+  $('content').innerHTML = '<h2 id="panelTitle" tabindex="-1">' + title + '</h2>' + html
+  buttons.forEach(([label, fn, keepOpen], i) => {
     const b = document.createElement('button')
     b.className = i ? 'minor' : 'cta'
     b.textContent = label
-    b.onclick = () => {
-      $('modal').close()
+    onTap(b, () => {
+      if (!keepOpen) modal.close()
       fn?.()
-    }
+    })
     $('content').append(b)
   })
-  $('modal').showModal()
+  if (!modal.open) modal.showModal()
+  $('panelTitle').focus({ preventScroll: true })
+  modal.scrollTop = 0
 }
 const rows = (items) =>
   items
@@ -238,11 +272,16 @@ function back() {
   if (mode === 'paused') resume()
   else if (mode === 'over' || mode === 'viewer') change('menu')
 }
-$('modal').querySelector('.close').onclick = () => {
+function dismiss() {
+  if ($('modal').dataset.panel === 'confirm') return pauseMenu()
   $('modal').close()
   back()
 }
-$('modal').oncancel = () => back()
+onTap($('modal').querySelector('.close'), dismiss)
+$('modal').oncancel = (e) => {
+  e.preventDefault()
+  dismiss()
+}
 function actor(i) {
   index = (i + cast.length) % cast.length
   angle = 0
@@ -293,6 +332,7 @@ async function launch(viewer = false) {
       game ??= createGame(stage, settings, () => mode === 'play', finish, pause)
       game.reset()
       resume()
+      game.frame(0)
       if (document.hidden) pause()
     }
   } catch (error) {
@@ -322,7 +362,7 @@ $('world').addEventListener('webglcontextlost', () => {
   if (mode === 'play') pause()
 })
 $('world').addEventListener('webglcontextrestored', queueResize)
-$('viewer').querySelector('.close').onclick = back
+onTap($('viewer').querySelector('.close'), back)
 for (const b of document.querySelectorAll('#viewer .prev,#viewer .next'))
   b.onclick = () => actor(index + (b.classList.contains('next') ? 1 : -1))
 $('viewer').onpointerdown = (e) => {
@@ -337,12 +377,17 @@ $('viewer').onpointermove = (e) => {
 }
 $('viewer').onlostpointercapture = () => (drag = null)
 document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return
+  if ((e.code === 'Escape' || e.code === 'KeyP') && (mode === 'play' || mode === 'paused')) {
+    e.preventDefault()
+    if (!e.repeat) mode === 'play' ? pause() : dismiss()
+    return
+  }
   if ($('modal').open) return
   if (mode === 'viewer') {
     if (e.key === 'Escape') back()
     if (e.key.startsWith('Arrow')) actor(index + (e.key === 'ArrowLeft' ? -1 : 1))
-  } else if (mode === 'play' && (e.code === 'Escape' || e.code === 'KeyP')) pause()
-  else if (mode === 'menu' && e.code === 'Enter' && e.target === document.body) start()
+  } else if (mode === 'menu' && e.code === 'Enter' && e.target === document.body) start()
 })
 function resume() {
   change('play')
@@ -351,15 +396,35 @@ function resume() {
 function pause() {
   if (mode !== 'play') return
   change('paused')
-  dialog('Paused', '', [
-    ['Resume', resume],
-    ['Restart', start],
-    ['Main menu', () => change('menu')],
-  ])
+  pauseMenu()
+}
+function pauseMenu() {
+  dialog(
+    'Paused',
+    '',
+    [
+      ['Resume', resume],
+      ['Restart', () => confirmExit(true), true],
+      ['Main menu', () => confirmExit(false), true],
+    ],
+    'pause',
+  )
+}
+function confirmExit(restart) {
+  dialog(
+    restart ? 'Restart run?' : 'Leave run?',
+    '<p>Current progress will be lost.</p>',
+    [
+      [restart ? 'Restart' : 'Main menu', restart ? start : () => change('menu')],
+      ['Cancel', pauseMenu, true],
+    ],
+    'confirm',
+  )
 }
 function finish(win, kills, time) {
   index = win ? 0 : 1
   change('over')
+  resultReady = performance.now() + 260
   sound(win ? 'win' : 'loss')
   dialog(
     win ? 'You escaped!' : 'Busted!',
@@ -376,8 +441,18 @@ function finish(win, kills, time) {
     ],
   )
 }
-$('pause').onclick = pause
-window.addEventListener('blur', pause)
+onTap($('pause'), pause)
+// Brief focus changes from iPhone browser UI are common during play.
+// Pause immediately on an actual app or tab switch. A desktop window can
+// also lose focus without becoming hidden, so allow a short grace period.
+window.addEventListener('blur', () => {
+  if (mode !== 'play' || touch) return
+  game.clear()
+  clearTimeout(focusTimer)
+  focusTimer = setTimeout(pause, 300)
+})
+window.addEventListener('focus', () => clearTimeout(focusTimer))
+window.addEventListener('pagehide', pause)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
 })
@@ -386,13 +461,19 @@ function start() {
   enable(settings.audio, settings.music)
   return launch()
 }
+function showCharacter(ms) {
+  stage.show(index, mode === 'over' ? 0.11 : angle, ms * 0.001, mode === 'over')
+}
 function frame(ms) {
   requestAnimationFrame(frame)
+  if (pendingResize) {
+    pendingResize = false
+    resize()
+  }
   const dt = Math.min(0.06, (ms - prev) / 1000)
   prev = ms
   if (mode === 'play') stage.adapt(dt)
-  if (mode === 'viewer' || mode === 'over')
-    stage.show(index, mode === 'over' ? 0.11 : angle, ms * 0.001, mode === 'over')
+  if (mode === 'viewer' || mode === 'over') showCharacter(ms)
   else if (mode === 'play') game.frame(dt)
 }
 requestAnimationFrame(frame)

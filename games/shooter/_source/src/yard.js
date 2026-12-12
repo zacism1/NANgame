@@ -196,6 +196,9 @@ export function buildYard(scene) {
   put(scene, new T.DirectionalLight(0xffdbb8, 1.47), -4, 5, 6)
   const lamp = put(scene, new T.PointLight(0xff8c39, 29, 7, 1.65))
   const lamp2 = put(scene, new T.PointLight(0xff943d, 20, 8, 1.66))
+  const moonColors = [0x83d4ff, 0x52eafa, 0x97b8ff].map((c) => new T.Color(c))
+  const fogColors = [0x184567, 0x164957, 0x332e52].map((c) => new T.Color(c))
+  const lampColors = [0xff943d, 0x54efff, 0xff2c0c].map((c) => new T.Color(c))
   const floor = mesh(scene, new T.PlaneGeometry(16, 52), asphalt(), 0, 0, -17)
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
@@ -418,9 +421,11 @@ export function buildYard(scene) {
     }
     moon.target.position.set(0, 0, gatesAt[area] + 7.5)
     moon.position.set(7, 13, moon.target.position.z - 8)
-    moon.color.setHex([0x83d4ff, 0x52eafa, 0x97b8ff][area])
-    scene.fog.color.setHex([0x184567, 0x164957, 0x332e52][area])
-    lamp2.color.setHex([0xff943d, 0x54efff, 0xff2c0c][area])
+    // Blend the lighting across gates while keeping the player in control.
+    const blend = area === 0 ? 1 : 1 - Math.exp(-dt * 9)
+    moon.color.lerp(moonColors[area], blend)
+    scene.fog.color.lerp(fogColors[area], blend)
+    lamp2.color.lerp(lampColors[area], blend)
     sky.position.z = shower.position.z = p.z
     sky.position.x = p.x
     for (let i = 1; i < rain.length; i += 6) {

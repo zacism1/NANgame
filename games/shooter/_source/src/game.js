@@ -443,8 +443,12 @@ export function createGame(stage, settings, active, finish, pause) {
     gun.rotation.set(0.118 + kick * 0.158, 0.18, -dip * 0.72 - 0.053)
     flash.visible = kick > 0.54
     ui()
-    stage.renderer.render(scene, camera)
+    drawScene()
     stage.drawPortrait(bounds, clamp(c.yaw * 4, -0.5, 0.5), hurt, t)
   }
-  return { reset, resize, frame, section: () => area, clear: input.clear, lock: input.lock }
+  // A paused game can be rotated without advancing its simulation.
+  function drawScene() {
+    stage.renderer.render(scene, camera)
+  }
+  return { reset, resize, frame, drawScene, section: () => area, clear: input.clear, lock: input.lock }
 }

@@ -22,6 +22,8 @@ export function controls(settings, active, pause) {
     pitch += dy * scale * 0.73
   }
   function clear() {
+    // A pending unlock from opening a menu must not pause a quick resume.
+    if (!active()) locked = false
     keys.clear()
     fire.clear()
     x = y = yaw = pitch = 0

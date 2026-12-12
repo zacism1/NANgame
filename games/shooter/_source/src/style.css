@@ -1036,3 +1036,94 @@ dialog .cta {
     font-size: 14px;
   }
 }
+
+/* Keep pause actions within thumb reach, even with Safari's bars showing. */
+#panelTitle:focus {
+  outline: none;
+}
+dialog[data-panel='pause'],
+dialog[data-panel='confirm'] {
+  width: min(380px, 90vw);
+  padding: 26px 24px 18px;
+}
+dialog[data-panel='pause'] #content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+dialog[data-panel='pause'] :is(h2, .cta) {
+  grid-column: 1 / -1;
+}
+dialog[data-panel='pause'] h2,
+dialog[data-panel='confirm'] h2 {
+  font-size: clamp(28px, 8vmin, 36px);
+  margin: 0 40px 4px 0;
+}
+dialog[data-panel='confirm'] p {
+  margin: 8px 0 15px;
+}
+dialog:is([data-panel='pause'], [data-panel='confirm']) .cta {
+  width: 100%;
+  margin: 0;
+  height: 48px;
+}
+dialog:is([data-panel='pause'], [data-panel='confirm']) .minor {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px;
+  background: #abcfff0d;
+  border: 1px solid #abcfff29;
+  border-radius: 6px;
+}
+dialog[data-panel='confirm'] .minor {
+  margin-top: 12px;
+}
+.turned dialog:is([data-panel='pause'], [data-panel='confirm']) {
+  width: min(380px, 85dvh);
+}
+.touch:not(.result) dialog::backdrop {
+  backdrop-filter: none;
+  background: #010b15a8;
+}
+@media (max-height: 320px) {
+  dialog:is([data-panel='pause'], [data-panel='confirm']) {
+    padding: 18px 22px 14px;
+  }
+  dialog:is([data-panel='pause'], [data-panel='confirm']) .close {
+    top: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  main,
+  #viewer,
+  dialog[open],
+  dialog[open]::backdrop {
+    animation: appear 150ms ease-out;
+  }
+  #world {
+    animation: appear 160ms ease-out;
+  }
+  .result #world {
+    animation: reveal 210ms ease-out;
+  }
+  .result dialog[open] {
+    animation: appear 180ms 80ms ease-out both;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.35;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

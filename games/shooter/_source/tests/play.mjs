@@ -22,10 +22,7 @@ try {
     const res = await route.fetch()
     const source = (await res.text())
       .replace('function frame(dt)', 'function frame(dt,render=true)')
-      .replace(
-        /stage\.renderer\.render\(scene,\s*camera\)/,
-        'if(!render)return;stage.renderer.render(scene,camera)',
-      )
+      .replace(/\n(\s*)drawScene\(\)/, '\n$1if(!render)return;drawScene()')
       .replace(
         /return\s*\{\s*reset,\s*resize,\s*frame/,
         'window.sim={frame,state:()=>({p,t,health,ammo,kills,area,yaw,targets:targets().map(e=>e.root.position),ready:yard.gates[area].door.position.y>2.4})};return {reset,resize,frame',
@@ -69,7 +66,14 @@ try {
   await advance()
   await tap('#pause')
   await tap('#content .cta')
-  await advance(1300)
+  await page.evaluate(() => {
+    for (let i = 0; i < 1300 && !document.querySelector('#modal').open; i++) sim.frame(1 / 30, false)
+    // A rapid follow-up tap in the last play gesture must not start a new run.
+    const retry = document.querySelector('#content .cta')
+    for (const type of ['pointerdown', 'pointerup'])
+      retry.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 4, bubbles: true }))
+    retry.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+  })
   await page.waitForTimeout(400)
   assert.equal(await page.locator('h2:visible').innerText(), 'BUSTED!')
   await shot('loss')
