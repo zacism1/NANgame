@@ -18,6 +18,7 @@
   color-scheme: dark;
 }
 body {
+  transform-origin: 0 0;
   font:
     600 18px 'Barlow Condensed',
     sans-serif;
@@ -29,6 +30,12 @@ body {
   overflow: hidden;
   touch-action: none;
   overscroll-behavior: none;
+}
+#world,
+#hud,
+#hud * {
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 [hidden] {
   display: none !important;

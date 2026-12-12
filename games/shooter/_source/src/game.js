@@ -2,13 +2,16 @@ import { viewport, playRect } from './viewport.js'
 import { sidearm } from './prop.js'
 import * as T from 'three'
 import { box, cylinder, mesh, put, glow, group, character, oval } from './models.js'
-import { batch, buildYard, gatesAt, shadow, halo } from './yard.js'
+import { batch, buildYard, gateDepth, gatesAt, shadow, halo } from './yard.js'
 import { controls } from './controls.js'
 import { sound, soundtrack } from './sound.js'
 const $ = (id) => document.getElementById(id)
 const clamp = T.MathUtils.clamp,
   dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const zones = ['Intake yard', 'Cell block', 'Outer wall']
+const playerRadius = 0.32
+// Only commit to a new zone when the player can strafe clear of both posts.
+const gateClearance = gateDepth / 2 + playerRadius + 0.05
 const spawns = [
   [-0.45, -1],
   [3.2, -8],
@@ -386,7 +389,7 @@ export function createGame(stage, settings, active, finish, pause) {
       stride = (dt * 4.36) / Math.max(1, speed)
     const sin = Math.sin(yaw),
       cos = Math.cos(yaw)
-    move(p, (cos * c.dx - sin * c.dz) * stride, (sin * c.dx + cos * c.dz) * stride, 0.32)
+    move(p, (cos * c.dx - sin * c.dz) * stride, (sin * c.dx + cos * c.dz) * stride, playerRadius)
     if (speed > 0.13) {
       bob += dt * 10
       if ((step -= dt) < 0) {
@@ -395,7 +398,7 @@ export function createGame(stage, settings, active, finish, pause) {
       }
     }
     p.y = 1.61 + 0.032 * Math.sin(bob)
-    if (p.z < gatesAt[area] - 0.53) {
+    if (p.z < gatesAt[area] - gateClearance) {
       if (area === 2) {
         finish(true, kills, t)
         return
@@ -405,14 +408,19 @@ export function createGame(stage, settings, active, finish, pause) {
       enemies.filter((e) => e.area === area).forEach((e) => (e.next = 1.4 + Math.random() * 1.85))
       say(area === 2 ? 'Final yard • Warden Nan' : zones[area])
     }
-    if (area > 0) p.z = Math.min(p.z, gatesAt[area - 1] - 0.54)
     for (const e of targets()) {
       const q = e.root.position,
         d = dist(p, q)
       const separation = 1.15 * e.size
       if (d < separation && d > 0.001)
-        move(p, ((p.x - q.x) * (separation - d)) / d, ((p.z - q.z) * (separation - d)) / d, 0.32)
+        move(
+          p,
+          ((p.x - q.x) * (separation - d)) / d,
+          ((p.z - q.z) * (separation - d)) / d,
+          playerRadius,
+        )
     }
+    if (area > 0) p.z = Math.min(p.z, gatesAt[area - 1] - gateClearance)
     notice -= dt
     cooldown -= dt
     hit -= dt

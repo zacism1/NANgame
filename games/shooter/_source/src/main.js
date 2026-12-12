@@ -1,5 +1,5 @@
 import { preload } from './assets.js'
-import { touch, viewport, measure, toggleSideways } from './viewport.js'
+import { touch, viewport, measure, toggleSideways, fitDialog } from './viewport.js'
 import './style.css'
 import {
   createIcons,
@@ -157,7 +157,29 @@ function queueResize() {
 }
 window.addEventListener('resize', queueResize)
 window.visualViewport?.addEventListener('resize', queueResize)
+window.visualViewport?.addEventListener('scroll', queueResize)
 window.addEventListener('orientationchange', queueResize)
+// Reserve two-finger movement for the game. Leave menus and dialogs alone.
+function blockZoom(e) {
+  if (mode === 'play' && e.cancelable) e.preventDefault()
+}
+for (const type of ['gesturestart', 'gesturechange', 'gestureend'])
+  document.addEventListener(type, blockZoom, { capture: true, passive: false })
+for (const type of ['touchstart', 'touchmove'])
+  $('hud').addEventListener(
+    type,
+    (e) => {
+      if (e.touches.length > 1) blockZoom(e)
+    },
+    { passive: false },
+  )
+$('hud').addEventListener(
+  'touchend',
+  (e) => {
+    if (!e.target.closest('#pause,#rotate')) blockZoom(e)
+  },
+  { passive: false },
+)
 // A swipe across a control or the release of a gesture from a previous screen
 // must not activate a navigation button. Keep keyboard and assistive clicks.
 function onTap(button, action) {
@@ -204,6 +226,7 @@ function dialog(title, html, buttons, panel = '') {
   if (!modal.open) modal.showModal()
   $('panelTitle').focus({ preventScroll: true })
   modal.scrollTop = 0
+  fitDialog()
 }
 const rows = (items) =>
   items

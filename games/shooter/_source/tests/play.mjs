@@ -25,7 +25,12 @@ try {
       .replace(/\n(\s*)drawScene\(\)/, '\n$1if(!render)return;drawScene()')
       .replace(
         /return\s*\{\s*reset,\s*resize,\s*frame/,
-        'window.sim={frame,state:()=>({p,t,health,ammo,kills,area,yaw,targets:targets().map(e=>e.root.position),ready:yard.gates[area].door.position.y>2.4})};return {reset,resize,frame',
+        `window.sim={
+          frame,
+          lens:()=>[camera.fov,camera.aspect,camera.zoom].join(),
+          clearOfGate:()=>!blocked(-2,p.z,playerRadius)&&!blocked(2,p.z,playerRadius),
+          state:()=>({p,t,health,ammo,kills,area,yaw,targets:targets().map(e=>e.root.position),ready:yard.gates[area].door.position.y>2.4})
+        };return {reset,resize,frame`,
       )
     assert(source.includes('window.sim='))
     await route.fulfill({ response: res, body: source })
@@ -104,6 +109,7 @@ try {
         }),
       )
     touch('#stick', 'pointerdown', 10, 70, 715)
+    const lens = sim.lens()
     let x = 289,
       shooting = false
     for (let i = 0; i < 1650; i++) {
@@ -121,6 +127,10 @@ try {
       const forward = target ? Math.hypot(dx, dz) > 8 : ready
       touch('#hud', 'pointermove', 10, 70, forward ? 645 : 715)
       sim.frame(1 / 30, i % 120 === 0)
+      if (sim.state().area !== area) {
+        if (sim.lens() !== lens) throw Error('Camera changed at gate ' + (area + 1))
+        if (!sim.clearOfGate()) throw Error('Player still inside the doorframe at gate ' + (area + 1))
+      }
       if (document.querySelector('#modal').open) break
     }
     pointer('pointerup', x)

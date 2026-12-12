@@ -32,6 +32,8 @@ With the production preview running, run `node tests/music.mjs` to check sound o
 
 Run `node tests/mobile.mjs` against the preview to test dropped and delayed image requests, retry, touch controls and rotation. Use `node tests/profile.mjs` to sample WebKit draw calls, triangles and download sizes in the opening yard. Set `URL` to test a different server.
 
+Run `node tests/zoom.mjs` with Chrome installed to test simultaneous thumb movement, forced browser magnification, touch alignment and pause in both landscape modes. The playthrough also checks the camera and doorframe clearance at each new zone.
+
 ## Update GitHub Pages
 
 The arcade serves `games/shooter/` from `main`. From this `_source` directory, run `npm ci`, `npm run build` and `cp -R dist/. ../`. Remove obsolete hashed bundles from the parent assets folder. Commit the updated source and static build together. Keep private photos and test captures outside the published directories.

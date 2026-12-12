@@ -15,6 +15,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, cylinder, glow, group, loadTex, mesh, oval, put } from './models.js'
 
 export const gatesAt = [-10, -25, -40]
+export const gateDepth = 1.02
 const iron = 0x1d2d37,
   steel = 0x475764,
   black = 0x0d161e,
@@ -252,14 +253,14 @@ export function buildYard(scene) {
     for (const s of [-1, 1]) {
       box(fixed, wall, s * 4.42, 1.83, z, 5.23, 3.66, 0.64)
       box(fixed, iron, s * 4.42, 3.67, z, 5.23, 0.19, 0.87)
-      box(fixed, iron, s * 1.83, 2.07, z, 0.44, 4.14, 1.02)
+      box(fixed, iron, s * 1.83, 2.07, z, 0.44, 4.14, gateDepth)
       box(fixed, steel, s * 1.83, 2.03, z + 0.55, 0.33, 3.97, 0.05)
       for (let i = 0; i < 9; i++)
         box(fixed, amber, s * 1.83, i * 0.38 + 0.25, z + 0.59, 0.33, 0.143, 0.016).rotation.z = s * 0.36
       box(fixed, iron, s * 3, 3, z + 0.48, 0.74, 0.37, 0.37)
       box(fixed, glow(0xffdc80), s * 3, 2.96, z + 0.69, 0.55, 0.19, 0.1)
       halo(scene, s * 3, 2.9, z + 0.9, 0xff932c, 2.96)
-      obstacle(s * 4.29, z, 5.4, 1)
+      obstacle(s * 4.29, z, 5.4, gateDepth)
     }
     const door = group(scene, 0, 0, z)
     for (let i = -6; i <= 6; i++) box(door, iron, i * 0.26, 1.69, 0, 0.085, 3.38, 0.095)
