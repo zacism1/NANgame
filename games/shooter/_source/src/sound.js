@@ -1,5 +1,6 @@
 import { score } from './score.js'
-let context,
+let audible = false,
+  context,
   master,
   noise,
   mix,
@@ -9,7 +10,9 @@ let context,
 export function soundtrack(scene, section = 0) {
   mode = scene
   area = section
-  mix?.(mode, area, master.gain.value ? music : 0)
+  if (!master) return
+  master.gain.value = audible && mode !== 'paused' && !document.hidden ? 0.42 : 0
+  mix(mode, area, master.gain.value ? music : 0)
 }
 document.addEventListener('visibilitychange', () => soundtrack(mode, area))
 export function enable(enabled, level) {
@@ -24,7 +27,7 @@ export function enable(enabled, level) {
     mix = score(context, master, noise)
   }
   if (context.state !== 'running') context.resume().catch(() => {})
-  master.gain.value = enabled ? 0.42 : 0
+  audible = enabled
   soundtrack(mode, area)
 }
 function voice(type, from, to, duration, volume, delay = 0) {

@@ -1,4 +1,4 @@
-import { cast } from './portraits.js'
+import { touch, viewport } from './viewport.js'
 import * as T from 'three'
 import { character, headModel, loadTex, put } from './models.js'
 
@@ -11,7 +11,7 @@ export function engine(canvas) {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: false,
-    antialias: true,
+    antialias: !touch,
     powerPreference: 'high-performance',
   })
   renderer.shadowMap.type = T.PCFShadowMap
@@ -25,22 +25,53 @@ export function engine(canvas) {
   put(viewer, new T.DirectionalLight(0xffb15a, 1.35), -3, 1, -1)
   const sky = loadTex('sky')
   viewer.background = sky
-  const actors = cast.map((_, i) => character(i))
-  actors.forEach((a) => viewer.add(a.root))
+  const actors = []
   const portrait = put(hudScene, headModel(0))
   hudCam.position.z = 2.01
-  let w, h
-  function resize(quality = true) {
-    w = innerWidth
-    h = innerHeight
-    renderer.shadowMap.enabled = quality
-    const dpr = Math.min(
+  let w,
+    h,
+    limit = 1,
+    scale = 1,
+    frames = 0,
+    duration = 0,
+    fast = 0
+  function drawSize() {
+    const dpr = limit * scale
+    if (
+      renderer.getPixelRatio() !== dpr ||
+      canvas.width !== Math.floor(w * dpr) ||
+      canvas.height !== Math.floor(h * dpr)
+    ) {
+      renderer.setDrawingBufferSize(w, h, dpr)
+    }
+  }
+  // Measure sustained frame cost to avoid changing resolution on isolated hitches.
+  function adapt(dt) {
+    if (!touch || dt <= 0) return
+    frames++
+    duration += dt
+    if (duration < 1.25) return
+    const fps = frames / duration
+    frames = duration = 0
+    fast = fps > 55 ? fast + 1 : 0
+    const previous = scale
+    if (fps < 41) scale = Math.max(0.7, scale - 0.1)
+    if (fast >= 4) {
+      scale = Math.min(1, scale + 0.05)
+      fast = 0
+    }
+    if (previous !== scale) drawSize()
+  }
+  function resize(quality, shadows) {
+    w = viewport.width
+    h = viewport.height
+    renderer.shadowMap.enabled = shadows
+    limit = Math.min(
       devicePixelRatio,
-      quality ? 1.75 : 1,
-      Math.sqrt((quality ? 2150000 : 820000) / (w * h)),
+      quality ? (touch ? 1.5 : 1.75) : 1,
+      Math.sqrt((quality ? (touch ? 1150000 : 2150000) : 780000) / (w * h)),
     )
-    renderer.setPixelRatio(dpr)
-    renderer.setSize(w, h, false)
+    drawSize()
     studioCam.aspect = w / h
     studioCam.position.set(0, 1.69, Math.max(2.6, (1.51 * h) / w))
     studioCam.updateProjectionMatrix()
@@ -51,6 +82,10 @@ export function engine(canvas) {
     const landscape = w / h > 1.1
     studioCam.position.x = result && landscape ? 0.145 * studioCam.aspect * studioCam.position.z : 0
     studioCam.position.y = result && !landscape ? 1.34 : 1.69
+    if (!actors[index]) {
+      actors[index] = character(index)
+      viewer.add(actors[index].root)
+    }
     actors.forEach((a, i) => (a.root.visible = i === index))
     const a = actors[index]
     a.root.rotation.y = angle + 0.1 * Math.sin(time)
@@ -65,10 +100,13 @@ export function engine(canvas) {
     portrait.rotation.z = hurt * 0.23
     renderer.autoClear = false
     renderer.setViewport(left, h - bottom, width, width)
+    renderer.setScissor(left, h - bottom, width, width)
+    renderer.setScissorTest(true)
     renderer.clearDepth()
     renderer.render(hudScene, hudCam)
+    renderer.setScissorTest(false)
     renderer.setViewport(0, 0, w, h)
     renderer.autoClear = true
   }
-  return { renderer, show, resize, drawPortrait }
+  return { renderer, adapt, show, resize, drawPortrait }
 }

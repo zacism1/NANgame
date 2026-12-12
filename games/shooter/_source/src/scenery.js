@@ -32,14 +32,14 @@ const needles = new T.MeshBasicMaterial({
       const x = 192 + (i % 2 ? 1 : -1) * (rand() * 0.84 + 0.25) * span
       const y = h + (0.04 + rand() * 0.32) * span
       branch(192, h, x, y, 3)
-      for (let j = 0; j < 43; j++) {
+      for (let j = 0; j < 32; j++) {
         const t = rand(),
           a = 192 + (x - 192) * t,
           b = h + (y - h) * t + Math.sin(t * Math.PI) * span * 0.092
         const u = a + (rand() - 0.48) * span * 0.28,
           v = b + (rand() - 0.6) * Math.min(91, span * 0.78)
         branch(a, b, u, v, 1.9)
-        for (let k = 0; k < 6; k++) {
+        for (let k = 0; k < 4; k++) {
           const l = rand()
           branch(a + (u - a) * l, b + (v - b) * l, u + (rand() - 0.5) * 16, v + rand() * 14 - 11, 1)
         }

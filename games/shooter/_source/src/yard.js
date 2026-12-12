@@ -1,6 +1,15 @@
+import { touch } from './viewport.js'
 import { pine, windowGlass, crateTag, details, fire } from './scenery.js'
 import { sound } from './sound.js'
-import { asphalt, asphaltClock, region, planks, weathered, finish } from './materials.js'
+import {
+  prepareMaterials,
+  asphalt,
+  asphaltClock,
+  region,
+  planks,
+  weathered,
+  finish,
+} from './materials.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, cylinder, glow, group, loadTex, mesh, oval, put } from './models.js'
@@ -22,15 +31,36 @@ function surface(width, height, draw) {
   return tex
 }
 // Batch fixed architecture into one draw per material.
+const tinted = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })
 export function batch(root) {
   const map = new Map()
   root.updateMatrixWorld(true)
   const inv = root.matrixWorld.clone().invert()
   root.traverse((m) => {
     if (!m.isMesh) return
-    const key = m.material
+    const material = m.material
+    const simple =
+      material.isMeshStandardMaterial &&
+      !material.map &&
+      material.roughness === 0.75 &&
+      material.onBeforeCompile === T.Material.prototype.onBeforeCompile
+    const key = simple ? tinted : material
     if (!map.has(key)) map.set(key, [])
-    let geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()
+    const geo = m.geometry.clone()
+    // Preserve the vertex index instead of duplicating vertices in every triangle.
+    const count = geo.attributes.position.count
+    if (!geo.index)
+      geo.setIndex(
+        new T.BufferAttribute(
+          Uint16Array.from({ length: count }, (_, i) => i),
+          1,
+        ),
+      )
+    if (simple) {
+      const color = new Float32Array(count * 3)
+      for (let i = 0; i < count; i++) material.color.toArray(color, i * 3)
+      geo.setAttribute('color', new T.BufferAttribute(color, 3))
+    }
     geo.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, m.matrixWorld))
     map.get(key).push(geo)
   })
@@ -129,6 +159,7 @@ function beam(parent, x, y, z) {
 }
 
 export function buildYard(scene) {
+  prepareMaterials()
   const fixed = group(scene),
     blocks = [],
     gates = [],
@@ -155,7 +186,10 @@ export function buildYard(scene) {
   const moon = put(scene, new T.DirectionalLight(0x83d4ff, 2.95), 3, 7, -6)
   scene.add(moon.target)
   moon.castShadow = true
-  moon.shadow.mapSize.set(1024, 1024)
+  moon.shadow.mapSize.setScalar(touch ? 512 : 1024)
+  moon.shadow.autoUpdate = !touch
+  let shadowTime = -1,
+    shadowArea = -1
   Object.assign(moon.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 0.1, far: 35 })
   moon.shadow.normalBias = 0.024
   moon.shadow.bias = -0.0003
@@ -343,12 +377,24 @@ export function buildYard(scene) {
       new T.LineBasicMaterial({ transparent: true, opacity: 0.2, color: 0xafdfff, depthWrite: false }),
     ),
   )
+  // Translucent effects behind solid gates would still incur draw calls.
+  const localEffects = scene.children.filter((o) => o.isSprite || (o.isMesh && o.material.map === soft))
+  for (const effect of localEffects)
+    effect.userData.zone = effect.position.z < -25 ? 2 : effect.position.z < -10 ? 1 : 0
   let nextStorm = 8.1,
     thunder = Infinity,
     lastTime = 0
   function animate(p, t, dt, area) {
+    if (touch && (t < shadowTime || t - shadowTime > 0.06 || shadowArea !== area)) {
+      moon.shadow.needsUpdate = true
+      shadowTime = t
+      shadowArea = area
+    }
     asphaltClock.value = t
     region.value = area
+    for (const effect of localEffects)
+      effect.visible =
+        effect.userData.zone === area || (gates[area].open && effect.userData.zone === area + 1)
     shower.visible = area !== 1
     if (t < lastTime) {
       nextStorm = 8.1
@@ -383,7 +429,10 @@ export function buildYard(scene) {
     }
     drops.attributes.position.needsUpdate = true
     beams.forEach((b, i) => (b.rotation.y = (i % 2 ? -1 : 1) * (0.82 + 0.46 * Math.sin(t * 0.61 + i))))
-    flames.forEach((f) => f.userData.burn(t))
+    flames.forEach((f, i) => {
+      f.visible = i === area
+      if (f.visible) f.userData.burn(t)
+    })
     lamp.position.copy(flames[area].position)
     lamp.position.y = 1.58
     lamp.intensity = 31 + Math.sin(t * 13) * 3

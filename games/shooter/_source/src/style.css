@@ -48,7 +48,7 @@ main,
   overflow: hidden;
 }
 #poster {
-  background: url(/assets/cover.png) center / 100% 100% no-repeat;
+  background: url(/assets/cover.webp) center / 100% 100% no-repeat;
 }
 #shade {
   background:
@@ -868,5 +868,171 @@ dialog .cta {
   .result dialog .minor {
     margin: 0;
     padding-bottom: 0;
+  }
+}
+
+#loading {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: #03101dc9;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: 21px;
+}
+#progress {
+  width: min(62vw, 300px);
+  height: 7px;
+  accent-color: var(--orange);
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#progress::-webkit-progress-bar {
+  background: #f5f4fa38;
+}
+#progress::-webkit-progress-value {
+  background: var(--orange);
+  transition: width 0.16s;
+}
+#world,
+#hud {
+  width: var(--play-width, 100%);
+  height: var(--play-height, 100%);
+}
+#rotate {
+  position: absolute;
+  top: calc(var(--t) + 52px);
+  right: var(--r);
+}
+.turned #rotate svg {
+  transform: rotate(-90deg);
+}
+.turned #world,
+.turned #hud {
+  inset: 0 auto auto 100%;
+  transform: rotate(90deg);
+  transform-origin: 0 0;
+}
+.turned #hud {
+  --l: max(14px, env(safe-area-inset-top));
+  --r: max(14px, env(safe-area-inset-bottom));
+  --b: 14px;
+  --t: 12px;
+}
+.turned #goal {
+  left: 50%;
+  font-size: 15px;
+}
+.turned #tutorial {
+  bottom: 18%;
+  max-width: 50vh;
+}
+.turned #rotate {
+  top: var(--t);
+  right: calc(var(--r) + 52px);
+}
+.turned dialog {
+  transform: rotate(90deg);
+  width: min(400px, 86dvh);
+  max-height: 92vw;
+  margin: auto;
+  padding: 18px 28px;
+}
+.turned.result dialog {
+  top: 39dvh;
+  max-height: 94vw;
+  width: min(370px, 46dvh);
+}
+.turned.result dialog::backdrop {
+  background: linear-gradient(180deg, transparent 26%, #04132090 58%);
+}
+.turned dialog .row {
+  padding: 6px 0;
+}
+.turned dialog h2 {
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+.turned dialog p {
+  margin: 6px 0;
+  font-size: 16px;
+}
+.turned dialog .cta {
+  height: 43px;
+  margin-top: 12px;
+}
+.turned dialog .minor {
+  padding: 7px;
+  margin-top: 6px;
+}
+.touch #hud .round {
+  backdrop-filter: none;
+}
+.touch #hud #pause,
+.touch #hud #rotate {
+  width: 44px;
+  height: 44px;
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .touch #hud {
+    --pad: 12px;
+    --l: max(16px, env(safe-area-inset-left));
+    --r: max(16px, env(safe-area-inset-right));
+  }
+  .touch #stick {
+    bottom: calc(var(--b) + 3dvh);
+    left: calc(var(--l) + 3vw);
+  }
+  .touch #shoot {
+    bottom: calc(var(--b) + 4dvh);
+    right: calc(var(--r) + 3vw);
+  }
+  .touch #reload {
+    bottom: calc(var(--b) + 4dvh + clamp(86px, 22vmin, 126px));
+  }
+  .touch #tutorial {
+    bottom: calc(var(--b) + 45px);
+    max-width: 48vw;
+  }
+}
+@media (orientation: landscape) and (max-height: 326px) {
+  .touch #reload {
+    right: calc(var(--r) + 3vw + 88px);
+    bottom: calc(var(--b) + 5dvh);
+  }
+  .touch #tutorial {
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+  .touch #hud .panel {
+    padding-block: 6px;
+  }
+  .touch #goal {
+    gap: 3px;
+  }
+  .touch #play {
+    height: 44px;
+    font-size: 20px;
+  }
+  .touch .intro {
+    width: 35%;
+    left: 8%;
+    top: 55%;
+  }
+  .touch .intro h1 {
+    font-size: min(9vw, 23dvh);
+  }
+  .touch .actions {
+    margin-top: 5dvh;
+    gap: 2px;
+  }
+  .touch #brand {
+    height: 30px;
+    font-size: 14px;
   }
 }

@@ -157,7 +157,7 @@ export function hairMesh(part) {
       }
   }
   const smooth = T.MathUtils.smoothstep
-  strip(96, 38, (u, v) => {
+  strip(60, 25, (u, v) => {
     const end = 1.12 - 0.14 * smooth(v, 0.24, 0.5) + 0.12 * smooth(v, 0.65, 1)
     const a = T.MathUtils.lerp(end, 2 * Math.PI - end, u)
     const side = Math.sin(a)
@@ -180,7 +180,7 @@ export function hairMesh(part) {
     for (let k = 0; k < 6; k++) {
       const full = side === part
       const length = (full ? 1.55 : part ? 1.05 : 1.33) - 0.045 * k
-      strip(11, 32, (u, t) => {
+      strip(8, 18, (u, t) => {
         const a = u * Math.PI * 2
         const shape = Math.sin(Math.pow(t, 0.8) * Math.PI) ** 0.54
         const fall = smooth(t, 0.32, 0.94)

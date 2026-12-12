@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" href="./favicon.svg" />
     <title>Escape from Nan’s Jail · NAN Arcade</title>
-    <link rel="preload" as="image" href="./assets/cover.png" />
-    <script type="module" crossorigin src="./assets/index-SRMm6Qdd.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CB9Mk_bx.css">
+    <link rel="preload" as="image" fetchpriority="high" href="./assets/cover.webp" />
+    <script type="module" crossorigin src="./assets/index-C7ODrr87.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D3Wu0YFj.css">
   </head>
   <body>
     <main id="menu">
@@ -39,6 +39,11 @@
         </div>
       </section>
     </main>
+
+    <section id="loading" role="status" aria-live="polite" hidden>
+      <span id="loadText">Loading the yard…</span>
+      <progress id="progress" value="0" max="8"></progress>
+    </section>
     <canvas id="world" hidden></canvas>
     <section id="hud" hidden>
       <div id="health" class="panel">
@@ -60,6 +65,19 @@
       <div id="stick"><div></div></div>
       <button class="round" id="shoot" aria-label="Shoot"><i data-lucide="crosshair"></i></button>
       <button class="round" id="reload" aria-label="Reload"><i data-lucide="rotate-cw"></i></button>
+      <button class="round" id="rotate" aria-label="Switch to sideways view">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="2" y="10" width="20" height="12" rx="2" />
+          <path d="M18 15v2M5 6V2h9l4 4m0-4v4h-4" />
+        </svg>
+      </button>
       <button class="round" id="pause" aria-label="Pause"><i data-lucide="pause"></i></button>
     </section>
     <section id="viewer" hidden>

@@ -1,3 +1,4 @@
+import { viewport, playPoint } from './viewport.js'
 const $ = (id) => document.getElementById(id)
 export function controls(settings, active, pause) {
   const keys = new Set(),
@@ -16,7 +17,7 @@ export function controls(settings, active, pause) {
     locked = false,
     queued = false
   function aim(dx, dy) {
-    const scale = settings.sensitivity * 0.000023 * Math.min(2, 880 / innerWidth)
+    const scale = settings.sensitivity * 0.000023 * Math.min(2, 880 / viewport.width)
     yaw += dx * scale
     pitch += dy * scale * 0.73
   }
@@ -52,7 +53,8 @@ export function controls(settings, active, pause) {
   })
   hud.oncontextmenu = (e) => e.preventDefault()
   hud.onpointerdown = (e) => {
-    if (!active() || e.target.closest('#pause')) return
+    if (!active() || e.target.closest('#pause,#rotate')) return
+    const [px, py] = playPoint(e)
     if (!locked) hud.setPointerCapture(e.pointerId)
     if (e.target.closest('#reload')) {
       recharge = true
@@ -63,9 +65,9 @@ export function controls(settings, active, pause) {
       queued = true
       if (!locked) lock()
     }
-    if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.44 && move === undefined) {
+    if (e.pointerType !== 'mouse' && px < viewport.width * 0.44 && move === undefined) {
       move = e.pointerId
-      origin = [e.clientX, e.clientY]
+      origin = [px, py]
       return
     }
     if (e.target.closest('#shoot')) {
@@ -74,21 +76,22 @@ export function controls(settings, active, pause) {
     }
     if (look === undefined) {
       look = e.pointerId
-      last = [e.clientX, e.clientY]
+      last = [px, py]
     }
   }
   hud.onpointermove = (e) => {
+    const [px, py] = playPoint(e)
     if (e.pointerId === move) {
-      const dx = e.clientX - origin[0],
-        dy = e.clientY - origin[1]
+      const dx = px - origin[0],
+        dy = py - origin[1]
       const r = stick.clientWidth * 0.36 || 44,
         dist = Math.max(r, Math.hypot(dx, dy))
       x = dx / dist
       y = dy / dist
       stick.firstElementChild.style.transform = 'translate(' + x * r + 'px,' + y * r + 'px)'
     } else if (e.pointerId === look && !(locked && e.pointerType === 'mouse')) {
-      aim(e.clientX - last[0], e.clientY - last[1])
-      last = [e.clientX, e.clientY]
+      aim(px - last[0], py - last[1])
+      last = [px, py]
     }
   }
   function up(e) {

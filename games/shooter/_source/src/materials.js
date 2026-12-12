@@ -1,3 +1,4 @@
+import { imageFor } from './assets.js'
 import * as T from 'three'
 
 // Unpack the four quadrants once, so each can wrap and mip independently.
@@ -16,8 +17,10 @@ function tile(n) {
   tiles[n] = tex
   return tex
 }
-const source = new Image()
-source.onload = () => {
+let ready = false
+export function prepareMaterials() {
+  if (ready) return
+  const source = imageFor('materials')
   const side = source.width / 2
   for (let n = 0; n < 4; n++) {
     const tex = tile(n)
@@ -36,8 +39,8 @@ source.onload = () => {
       )
     tex.needsUpdate = true
   }
+  ready = true
 }
-source.src = './assets/materials.png'
 
 export function finish(n, tint = 0xffffff, roughness = 0.74, metalness = 0.04, bump = 0.03) {
   const map = tile(n)

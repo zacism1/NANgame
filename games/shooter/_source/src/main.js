@@ -1,5 +1,5 @@
-import { cast } from './portraits.js'
-import { createGame } from './game.js'
+import { preload } from './assets.js'
+import { touch, measure, toggleSideways } from './viewport.js'
 import './style.css'
 import {
   createIcons,
@@ -75,11 +75,19 @@ function distress() {
 }
 distress()
 
-import { engine } from './engine.js'
 import { sound, enable, soundtrack } from './sound.js'
-const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+let cast,
+  createGame,
+  loading = false
 document.body.classList.toggle('touch', touch)
-const settings = { audio: true, music: 58, quality: true, sensitivity: 100, assist: true }
+const settings = {
+  audio: true,
+  music: 58,
+  quality: true,
+  shadows: !touch,
+  sensitivity: 100,
+  assist: true,
+}
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem('nan-options')))
 } catch {}
@@ -124,13 +132,31 @@ function change(to) {
     document.exitPointerLock?.()
     game?.clear()
   }
-  if (to === 'viewer' || to === 'play') resize()
+  resize()
 }
 function resize() {
-  stage?.resize(settings.quality)
+  measure(['play', 'paused', 'over'].includes(mode))
+  if (mode !== 'menu' && mode !== 'paused') stage?.resize(settings.quality, settings.shadows)
   if (mode === 'play') game?.resize()
 }
-window.addEventListener('resize', resize)
+
+let pendingResize
+function queueResize() {
+  cancelAnimationFrame(pendingResize)
+  pendingResize = requestAnimationFrame(() => {
+    game?.clear()
+    resize()
+  })
+}
+window.addEventListener('resize', queueResize)
+window.visualViewport?.addEventListener('resize', queueResize)
+window.addEventListener('orientationchange', queueResize)
+$('rotate').onclick = () => {
+  toggleSideways()
+  game?.clear()
+  resize()
+}
+
 function dialog(title, html, buttons) {
   $('content').innerHTML = '<h2>' + title + '</h2>' + html
   buttons.forEach(([label, fn], i) => {
@@ -155,6 +181,7 @@ $('prefs').onclick = () => {
     music: 'Music volume',
     assist: 'Aim assist',
     quality: 'High resolution',
+    shadows: 'Dynamic shadows',
     sensitivity: 'Look sensitivity',
   }
   const html = Object.entries(options)
@@ -194,6 +221,7 @@ $('guide').onclick = () =>
               ['Look', 'Drag on the right'],
               ['Fire', 'Hold the crosshair'],
               ['Reload', 'Tap the circular arrow'],
+              ['Sideways', 'Turn phone or tap below Pause'],
             ]
           : [
               ['Move', 'W A S D'],
@@ -221,27 +249,79 @@ function actor(i) {
   $('role').textContent = cast[index].role
   $('name').textContent = cast[index].name
 }
-function init() {
-  if (stage) return true
+// The menu can paint and respond while WebGL code and imagery are on the way.
+const runtime = () => import('./runtime.js')
+requestAnimationFrame(() => {
+  preload().catch(() => {}) // launch() reports a persistent failure and offers a retry
+  runtime().catch(() => {})
+})
+async function launch(viewer = false) {
+  if (loading) return
+  loading = true
+  const loadingScreen = $('loading')
+  const cold = !stage || (!viewer && !game)
+  if (cold) {
+    loadingScreen.hidden = false
+    $('menu').inert = $('tools').inert = true
+    $('loadText').textContent = 'Loading portraits…'
+    $('progress').value = 0
+  }
+  let phase = 'images'
   try {
-    stage = engine($('world'))
-    return true
-  } catch (e) {
-    console.error(e)
-    dialog(
-      '3D unavailable',
-      '<p>Enable WebGL 2 in your browser or try Safari on a recent iPhone.</p>',
-      [['Back']],
-    )
-    return false
+    if (!stage) {
+      await preload((count, total) => {
+        $('progress').value = count
+        if (count === total) $('loadText').textContent = 'Preparing the scene…'
+      })
+      phase = 'code'
+      const module = await runtime()
+      cast = module.cast
+      createGame = module.createGame
+      phase = '3d'
+      stage = module.engine($('world'))
+    }
+    phase = '3d'
+    if (cold) {
+      $('progress').value = 8
+      $('loadText').textContent = viewer ? 'Preparing characters…' : 'Opening the gates…'
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    }
+    if (viewer) {
+      actor(0)
+      change('viewer')
+    } else {
+      game ??= createGame(stage, settings, () => mode === 'play', finish, pause)
+      game.reset()
+      resume()
+      if (document.hidden) pause()
+    }
+  } catch (error) {
+    console.error(error)
+    change('menu')
+    if (phase === 'images') {
+      dialog(
+        'Download interrupted',
+        '<p>Some images didn’t load. Check your connection and try again.</p>',
+        [['Retry', () => launch(viewer)], ['Back']],
+      )
+    } else {
+      dialog(
+        phase === 'code' ? 'Game unavailable' : '3D unavailable',
+        '<p>Reload the page and try again in a browser with WebGL 2.</p>',
+        [['Reload', () => location.reload()], ['Back']],
+      )
+    }
+  } finally {
+    loadingScreen.hidden = true
+    $('menu').inert = $('tools').inert = false
+    loading = false
   }
 }
-$('cast').onclick = () => {
-  if (init()) {
-    actor(0)
-    change('viewer')
-  }
-}
+$('cast').onclick = () => launch(true)
+$('world').addEventListener('webglcontextlost', () => {
+  if (mode === 'play') pause()
+})
+$('world').addEventListener('webglcontextrestored', queueResize)
 $('viewer').querySelector('.close').onclick = back
 for (const b of document.querySelectorAll('#viewer .prev,#viewer .next'))
   b.onclick = () => actor(index + (b.classList.contains('next') ? 1 : -1))
@@ -303,16 +383,14 @@ document.addEventListener('visibilitychange', () => {
 })
 $('play').onclick = start
 function start() {
-  if (!init()) return
   enable(settings.audio, settings.music)
-  game ??= createGame(stage, settings, () => mode === 'play', finish, pause)
-  game.reset()
-  resume()
+  return launch()
 }
 function frame(ms) {
   requestAnimationFrame(frame)
   const dt = Math.min(0.06, (ms - prev) / 1000)
   prev = ms
+  if (mode === 'play') stage.adapt(dt)
   if (mode === 'viewer' || mode === 'over')
     stage.show(index, mode === 'over' ? 0.11 : angle, ms * 0.001, mode === 'over')
   else if (mode === 'play') game.frame(dt)

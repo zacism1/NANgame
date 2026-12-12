@@ -1,3 +1,4 @@
+import { viewport, playRect } from './viewport.js'
 import { sidearm } from './prop.js'
 import * as T from 'three'
 import { box, cylinder, mesh, put, glow, group, character, oval } from './models.js'
@@ -80,7 +81,7 @@ export function createGame(stage, settings, active, finish, pause) {
         box(item, glow(0xffffff), i * 0.126, 0, side * 0.157, 0.081, 0.296, 0.016)
     }
     halo(item, 0, 0, 0, color, 1.65)
-    return { item, cell }
+    return { item, cell, collected: false, zone: z < -25 ? 2 : z < -10 ? 1 : 0 }
   })
   const bolts = Array.from({ length: 15 }, () => {
     const item = group(scene)
@@ -125,11 +126,11 @@ export function createGame(stage, settings, active, finish, pause) {
     bounds
   const p = camera.position
   function resize() {
-    const a = innerWidth / innerHeight
+    const a = viewport.width / viewport.height
     camera.aspect = a
     camera.fov = a < 1 ? 78 : a > 1.85 ? 61 : 66
     camera.updateProjectionMatrix()
-    bounds = document.querySelector('.portrait').getBoundingClientRect()
+    bounds = playRect(document.querySelector('.portrait'))
   }
   function say(msg, duration = 1.44) {
     $('message').textContent = msg
@@ -168,7 +169,7 @@ export function createGame(stage, settings, active, finish, pause) {
       g.open = false
       g.door.position.y = 0
     })
-    pickups.forEach((a) => (a.item.visible = true))
+    pickups.forEach((a) => (a.collected = false))
     bolts.forEach((b) => (b.item.visible = false))
     input.clear()
     say('', 0)
@@ -314,7 +315,9 @@ export function createGame(stage, settings, active, finish, pause) {
       })
       sparkGeo.attributes.position.needsUpdate = true
     }
-    pickups.forEach(({ item, cell }) => {
+    pickups.forEach((pickup) => {
+      const { item, cell, zone, collected } = pickup
+      item.visible = !collected && (zone === area || (zone === area + 1 && yard.gates[area].open))
       if (!item.visible) return
       item.rotation.y = t * 1.9
       item.position.y = 0.46 + 0.073 * Math.sin(t * 3.6)
@@ -328,6 +331,7 @@ export function createGame(stage, settings, active, finish, pause) {
           health = Math.min(100, health + 40)
         }
         sound('pickup')
+        pickup.collected = true
         item.visible = false
       }
     })

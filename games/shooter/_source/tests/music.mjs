@@ -45,6 +45,7 @@ try {
   await p.tap('#set-audio')
   await p.tap('#content .cta')
   await p.tap('#play')
+  await p.waitForSelector('#hud')
   const play = await level()
   assert(play > 0.0001)
   await p.tap('#pause')

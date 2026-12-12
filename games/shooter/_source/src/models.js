@@ -1,3 +1,4 @@
+import { imageFor } from './assets.js'
 import { cast, relief, hairMesh } from './portraits.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -32,7 +33,7 @@ export function box(p, m, x, y, z, w, h, d, r = 0) {
 export function oval(p, m, x, y, z, w, h, d) {
   const o = mesh(
     p,
-    cached(shapes, 'orb', () => new T.SphereGeometry(1, 24, 16)),
+    cached(shapes, 'orb', () => new T.SphereGeometry(1, 14, 10)),
     m,
     x,
     y,
@@ -51,8 +52,9 @@ export function cylinder(p, m, x, y, z, top, base, h, n = 16) {
     z,
   )
 }
-export function loadTex(file, ext = 'png') {
-  const tex = new T.TextureLoader().load('./assets/' + file + '.' + ext)
+export function loadTex(file) {
+  const tex = new T.Texture(imageFor(file))
+  tex.needsUpdate = true
   tex.colorSpace = T.SRGBColorSpace
   tex.anisotropy = 4
   return tex
@@ -123,8 +125,8 @@ function skull(n) {
     idx = [],
     hair = [],
     blend = [],
-    W = 112,
-    H = 108
+    W = 68,
+    H = 64
   const height = photo ? 1120 : n ? 1805 : 1610,
     eye = photo ? 570 : n ? 1170 : 750
   for (let j = 0; j <= H; j++) {
@@ -140,21 +142,24 @@ function skull(n) {
       const center = n ? 508 : 562
       const g = (dx, dy, w, h) => Math.exp(-(((px - center - dx) / w) ** 2 + ((y - eye - dy) / h) ** 2))
       // Bridge, nasal tip and wings, philtrum, lips, chin, brow, sockets and cheekbones
-      let d =
-        73 * g(0, 84, 62, 159) +
-        113 * g(0, 166, 79, 68) +
-        36 * g(0, 313, 144, 89) +
-        29 * g(0, 367, 116, 43) +
-        41 * g(0, 482, 155, 77) -
-        17 * g(0, 431, 100, 33)
-      for (const sign of [-1, 1]) {
-        d +=
-          41 * g(sign * 78, 183, 38, 38) +
-          36 * g(sign * 169, -75, 128, 47) -
-          42 * g(sign * 173, 6, 102, 65) +
-          39 * g(sign * 225, 119, 101, 97)
+      let d = 0
+      if (c > 0 && photo) d = relief(person, px, y)
+      else if (c > 0) {
+        d =
+          73 * g(0, 84, 62, 159) +
+          113 * g(0, 166, 79, 68) +
+          36 * g(0, 313, 144, 89) +
+          29 * g(0, 367, 116, 43) +
+          41 * g(0, 482, 155, 77) -
+          17 * g(0, 431, 100, 33)
+        for (const sign of [-1, 1]) {
+          d +=
+            41 * g(sign * 78, 183, 38, 38) +
+            36 * g(sign * 169, -75, 128, 47) -
+            42 * g(sign * 173, 6, 102, 65) +
+            39 * g(sign * 225, 119, 101, 97)
+        }
       }
-      if (photo) d = relief(person, px, y)
       z += d * T.MathUtils.smoothstep(c, 0, 0.55)
       const unit = photo ? 945 : 1000
       pos.push(x / unit, (eye - y) / unit, z / unit)
@@ -178,10 +183,10 @@ function skull(n) {
   geo.setIndex(idx)
   geo.computeVertexNormals()
   const mat = new T.MeshStandardMaterial({
-    map: photo ? loadTex(photo, 'jpg') : loadTex(n ? 'nan' : 'zac'),
+    map: photo ? loadTex(photo) : loadTex(n ? 'nan' : 'zac'),
     roughness: 0.84,
   })
-  mat.customProgramCacheKey = () => 'portrait-' + n
+  mat.customProgramCacheKey = () => (photo ? 'portrait-long' : 'portrait-' + n)
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader =
       'attribute vec2 hairUV,weights; varying vec4 vHair;\n' +
@@ -245,25 +250,33 @@ export function headModel(n) {
 }
 
 function fabric(color) {
-  return cached(materials, 'fabric' + color, () => {
+  // The same weave works for every uniform tint.
+  const map = cached(materials, 'weave', () => {
     const c = document.createElement('canvas')
     c.width = c.height = 256
     const ctx = c.getContext('2d')
-    for (let y = 0; y < c.height; y++)
-      for (let x = 0; x < c.width; x++) {
-        const v = Math.round(
+    const data = ctx.createImageData(256, 256)
+    for (let y = 0; y < 256; y++)
+      for (let x = 0; x < 256; x++) {
+        const v =
           199 +
-            Math.random() * 35 +
-            13 * Math.sin((x + y) * 2) +
-            8 * Math.cos(y * 0.16 + Math.sin(x * 0.04)),
-        )
-        ctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
-        ctx.fillRect(x, y, 1, 1)
+          Math.random() * 35 +
+          13 * Math.sin((x + y) * 2) +
+          8 * Math.cos(y * 0.16 + Math.sin(x * 0.04))
+        const i = 4 * (y * 256 + x)
+        data.data[i] = data.data[i + 1] = data.data[i + 2] = v
+        data.data[i + 3] = 255
       }
-    const map = new T.CanvasTexture(c)
-    map.colorSpace = T.SRGBColorSpace
-    return new T.MeshStandardMaterial({ color, map, roughness: 0.87, bumpMap: map, bumpScale: 0.009 })
+    ctx.putImageData(data, 0, 0)
+    const texture = new T.CanvasTexture(c)
+    texture.colorSpace = T.SRGBColorSpace
+    return texture
   })
+  return cached(
+    materials,
+    'fabric' + color,
+    () => new T.MeshStandardMaterial({ color, map, roughness: 0.87, bumpMap: map, bumpScale: 0.009 }),
+  )
 }
 function identifier(n) {
   return cached(materials, 'nametag' + n, () => {
