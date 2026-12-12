@@ -1,78 +1,90 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Escape from NAN's Jail — NAN Arcade</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../../styles/shared.css" />
-  <link rel="stylesheet" href="styles.css" />
-</head>
-<body>
-  <div class="shooter-page">
-    <header class="shooter-header">
-      <a href="../../" class="back-link">← ARCADE</a>
-      <div class="game-title">ESCAPE FROM NAN'S JAIL</div>
-    </header>
-
-    <main class="shooter-main">
-      <div class="crt-frame">
-        <div class="canvas-wrap">
-          <canvas id="game" tabindex="0"></canvas>
-          <div class="hit-flash" id="hitFlash"></div>
-          <div class="door-hint hidden" id="doorHint">[E] OPEN DOOR</div>
-          <div class="focus-prompt" id="focusPrompt">WASD MOVE · ARROWS TURN · SPACE SHOOT · R RELOAD · E DOORS<br><span class="mobile-hint">(Landscape: Use joystick + buttons)</span></div>
-          <div class="overlay" id="introOverlay">
-            <div class="overlay-card intro-card">
-              <div class="overlay-title">ESCAPE FROM NAN'S JAIL</div>
-              <div class="overlay-body intro-body">
-                You are Zac — locked deep inside Nan's jail.<br><br>
-                Nan's guards patrol every corridor. Find the doors, take them down, and fight your way to freedom.<br><br>
-                Eliminate every guard to escape.
-              </div>
-              <button id="introStart" class="retro-btn">BEGIN ESCAPE</button>
-            </div>
-          </div>
-          <div class="overlay hidden" id="overlay">
-            <div class="overlay-card">
-              <div class="overlay-title" id="overlayTitle">YOU ESCAPED!</div>
-              <div class="overlay-body" id="overlayBody">SCORE: 0</div>
-              <button id="restartBtn" class="retro-btn">PLAY AGAIN</button>
-            </div>
-          </div>
-
-          <!-- Mobile touch controls (shown in landscape via JS) -->
-          <div id="mobileControls" class="mobile-controls hidden">
-            <div class="joystick-area">
-              <div class="joystick" id="joystick">
-                <div class="joystick-base"></div>
-                <div class="joystick-knob" id="joystickKnob"></div>
-              </div>
-              <div class="joystick-label">MOVE</div>
-            </div>
-            <div class="action-buttons">
-              <button class="action-btn" id="shootBtn">SHOOT</button>
-              <button class="action-btn" id="reloadBtn">RELOAD</button>
-              <button class="action-btn" id="interactBtn">E</button>
-            </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#061520" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="./favicon.svg" />
+    <title>Escape from Nan’s Jail · NAN Arcade</title>
+    <link rel="preload" as="image" href="./assets/cover.png" />
+    <script type="module" crossorigin src="./assets/index-SRMm6Qdd.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CB9Mk_bx.css">
+  </head>
+  <body>
+    <main id="menu">
+      <div id="poster"></div>
+      <div id="shade"></div>
+      <div id="embers"></div>
+      <div id="brand">
+        <svg viewBox="0 0 43 35" fill="currentColor">
+          <path
+            d="M6 1l5 1-2 30H4zm9 2 5-2-2 33h-5zm9-2 5 1-2 30-5 1zm9 2 5-1-2 31h-5zM0 24L42 6v5L0 30Z"
+          /></svg
+        >NAN ARCADE
+      </div>
+      <section class="intro">
+        <h1>
+          <span>ESCAPE FROM</span><strong>NAN'S <b>JAIL</b></strong>
+        </h1>
+        <div class="actions">
+          <button class="cta" id="play"><i data-lucide="play"></i>PLAY</button>
+          <div class="links">
+            <button id="guide"><i data-lucide="gamepad-2"></i>How to play</button>
+            <button id="cast"><i data-lucide="users-round"></i>Characters</button>
           </div>
         </div>
-      </div>
+      </section>
     </main>
-  </div>
-
-  <script src="map.js"></script>
-  <script src="textures.js"></script>
-  <script src="raycast.js"></script>
-  <script src="audio.js"></script>
-  <script src="player.js"></script>
-  <script src="statusbar.js"></script>
-  <script src="guards.js"></script>
-  <script src="pickups.js"></script>
-  <script src="sprites.js"></script>
-  <script src="weapon.js"></script>
-  <script src="game.js"></script>
-</body>
+    <canvas id="world" hidden></canvas>
+    <section id="hud" hidden>
+      <div id="health" class="panel">
+        <div class="portrait"></div>
+        <div>
+          <div class="readout"><i data-lucide="heart-pulse"></i><span id="hp">100</span></div>
+          <div id="hpBar"><div></div></div>
+        </div>
+      </div>
+      <div class="panel" id="goal"><small id="zone"></small><span id="objective"></span></div>
+      <div id="reticle"><div></div></div>
+      <div id="pointer" hidden>❯</div>
+      <div id="hit"></div>
+      <div id="message" role="status"></div>
+      <div id="tutorial"></div>
+      <div class="panel" id="ammo">
+        <i data-lucide="zap"></i><span id="rounds"></span><small>/ 12</small>
+      </div>
+      <div id="stick"><div></div></div>
+      <button class="round" id="shoot" aria-label="Shoot"><i data-lucide="crosshair"></i></button>
+      <button class="round" id="reload" aria-label="Reload"><i data-lucide="rotate-cw"></i></button>
+      <button class="round" id="pause" aria-label="Pause"><i data-lucide="pause"></i></button>
+    </section>
+    <section id="viewer" hidden>
+      <button class="round close" aria-label="Close characters"><i data-lucide="x"></i></button>
+      <div id="caption">
+        <small id="role"></small>
+        <h2 id="name"></h2>
+        <span><i data-lucide="move-horizontal"></i>Drag to rotate</span>
+      </div>
+      <button class="round prev" aria-label="Previous character">
+        <i data-lucide="chevron-left"></i>
+      </button>
+      <button class="round next" aria-label="Next character">
+        <i data-lucide="chevron-right"></i>
+      </button>
+    </section>
+    <div id="tools">
+      <button class="round" id="audio" aria-label="Toggle sound">
+        <i data-lucide="volume-2"></i><i data-lucide="volume-x"></i>
+      </button>
+      <button class="round" id="prefs" aria-label="Settings"><i data-lucide="settings"></i></button>
+    </div>
+    <dialog id="modal">
+      <button class="round close" aria-label="Close"><i data-lucide="x"></i></button>
+      <div id="content"></div>
+    </dialog>
+  </body>
 </html>

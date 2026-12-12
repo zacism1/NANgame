@@ -10,7 +10,7 @@ const GAMES = [
   {
     id: "shooter",
     title: "Escape from NAN's Jail",
-    description: "Wolfenstein-style raycasting. Break out of Nan's jail — open doors, dodge guard fire, eliminate every Nan.",
+    description: "Escape three prison yards in 3D. Dodge the guards, face Warden Nan and make a run for the forest.",
     path: "games/shooter/",
     status: "playable",
     icon: "assets/nan/enemy.png",
