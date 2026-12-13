@@ -47,7 +47,7 @@ function renderGameCards() {
       <h2 class="game-card-title">${game.title}</h2>
       <p class="game-card-desc">${game.description}</p>
       <div class="game-card-footer">
-        <span class="game-badge ${playable ? "play" : "soon"}>${playable ? "Play Now" : "Coming Soon"}</span>
+        <span class="game-badge ${playable ? "play" : "soon"}">${playable ? "Play Now" : "Coming Soon"}</span>
         ${playable ? '<span class="game-card-cta">Launch →</span>' : ""}
       </div>
     `;

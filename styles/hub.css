@@ -222,7 +222,7 @@
   justify-content: center;
   padding: clamp(22px, 4vw, 46px);
   border-color: #ac945b;
-  background: linear-gradient(90deg, #021818 0%, #051819bb 34%, transparent 75%), url("../games/vale/assets/vale.webp") center 52% / cover;
+  background: linear-gradient(90deg, #021818 0%, #051819bb 34%, transparent 75%), url("../games/vale/assets/vale.webp") center 32% / cover;
 }
 .vale .game-card-title {font: bold clamp(32px,5vw,54px) Georgia,serif; color: #ffe29e;}
 .vale .game-card-desc {color:#fff5df; max-width: 370px; width: 52%; font-size: 15px;flex:0 0 auto;}
