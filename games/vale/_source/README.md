@@ -40,3 +40,11 @@ Open Map → Expeditions. Choose a letter to see the game and its reward, then f
 | F · Moon Archive | Nonogram | An extra 18% movement speed |
 
 After building, run `node tests/expeditions.mjs` to check the six games, reward persistence and return trips. Use `WEBKIT=1` to exercise the mobile layout. Run `node tests/profile.mjs` for a local starting-camp rendering sample.
+
+## Milestone cards
+
+Earn a card at 25%, 50%, 75% and 100% of the adventure. Each of the five keeper seals, lighting the Temple of Dawn, and each of the six expedition relics counts once. Vaults, gold, chess and replays do not affect this percentage. The reward screen offers each new card. The journal shows progress and all unlocked cards, including those earned on existing saves.
+
+Pick English or Thai in the preview and optionally enter a name. The game renders the PNG locally using the title artwork. The name stays out of the save. Players choose a recipient in their device's share sheet, or copy or download the image and attach it in a chat. The game never sends a card automatically.
+
+Run `node tests/cards.mjs` after building. It checks unlocks, the journal, PNG downloads and the sharing payload in Chrome and WebKit. The native share sheet is simulated to avoid sending messages.

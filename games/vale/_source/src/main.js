@@ -1,3 +1,4 @@
+import { journalCards, openCards, unlockBanner } from './cards.js'
 import { games, title as gameTitle, prize } from './expeditions.js'
 import { initLanguage, tr, text } from './language.js'
 import '@fontsource/cinzel/latin-700.css'
@@ -26,6 +27,9 @@ import {
   X,
   Check,
   ShoppingBag,
+  Share2,
+  Copy,
+  Download,
 } from 'lucide'
 import { preload } from './assets.js'
 import {
@@ -65,6 +69,9 @@ const icons = {
   X,
   Check,
   ShoppingBag,
+  Share2,
+  Copy,
+  Download,
 }
 createIcons({ icons })
 const icon = (name) =>
@@ -268,6 +275,7 @@ function pause() {
           )) +
       '</p>' +
       btn('Resume', 'close', 0, 'gold') +
+      btn('View journal', 'log') +
       btn('How to play', 'help') +
       btn(muted ? 'Sound off' : 'Sound on', 'sound') +
       btn('Return to camp', 'home') +
@@ -275,6 +283,7 @@ function pause() {
       btn('Start over', 'reset'),
     {
       help,
+      log: journal,
       sound: () => {
         toggleSound()
         pause()
@@ -314,10 +323,12 @@ function pause() {
     },
   )
 }
+const cards = (percent) => openCards(s, ui, percent)
 function journal() {
   show(
     'Zac’s journal',
-    '<p>' +
+    journalCards(s, ui) +
+      '<p>' +
       (s.won
         ? text('The temple is lit. You are Keeper of the Vale.', 'วิหารสว่างไสวแล้ว คุณคือผู้พิทักษ์หุบเขา')
         : text('Win all five seals and light the Temple of Dawn.', 'สะสมตราทั้งห้าแล้วจุดไฟที่วิหารรุ่งอรุณ')) +
@@ -366,7 +377,7 @@ function journal() {
         )
         .join('') +
       btn('Open map', 'map'),
-    { map: mapView },
+    { map: mapView, cards },
   )
 }
 function baseMap() {
@@ -580,9 +591,10 @@ function expedition(o) {
                     '<p>Fast travel unlocked. Your relic is active.</p>',
                     '<p>ปลดล็อกการเดินทางด่วนและเปิดใช้ของวิเศษแล้ว</p>',
                   )) +
+              unlockBanner(s, ui, done) +
               btn('Continue', 'close', 0, 'gold') +
               btn('Map', 'map'),
-            { map: mapView },
+            { map: mapView, cards },
           )
         }),
     },
@@ -795,9 +807,10 @@ function interact(o = view?.nearby) {
               '</p><p><b>+' +
               coins +
               text(' gold</b></p>', ' ทอง</b></p>') +
+              unlockBanner(s, ui, done) +
               btn('Continue', 'close', 0, 'gold') +
               btn('Map', 'map'),
-            { map: mapView },
+            { map: mapView, cards },
           )
         }),
     },
