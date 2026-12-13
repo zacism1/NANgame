@@ -2,6 +2,7 @@ import '@fontsource/cinzel/latin-700.css'
 import '@fontsource/cinzel/latin-800.css'
 import '@fontsource/alegreya-sans/latin-700.css'
 import './style.css'
+import { menuEffects } from './menu.js'
 import {
   createIcons,
   createElement,
@@ -152,18 +153,7 @@ function toggleSound() {
 }
 $('.audio').innerHTML = icon(muted ? 'volume-x' : 'volume2')
 on('.audio', toggleSound)
-for (let i = 0; i < 48; i++) {
-  const p = document.createElement('i')
-  p.style.cssText =
-    'left:' +
-    Math.random() * 99 +
-    '%;animation-delay:-' +
-    Math.random() * 9 +
-    's;animation-duration:' +
-    (4 + Math.random() * 6) +
-    's'
-  $('#embers').append(p)
-}
+menuEffects($('#title'), s)
 const keys = new Set(),
   motion = { forward: 0, side: 0, turn: 0, run: false, dx: 0, dy: 0, zoom: 0 }
 let drag,

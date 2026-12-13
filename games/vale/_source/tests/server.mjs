@@ -23,6 +23,7 @@ export async function serve() {
           '.css': 'text/css',
           '.woff2': 'font/woff2',
           '.webp': 'image/webp',
+          '.svg': 'image/svg+xml',
         }[extname(p)] || 'application/octet-stream',
       )
       res.end(body)

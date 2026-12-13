@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 84" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="gold" x2="0" y2="1">
+ <stop stop-color="#fffad2"/><stop offset=".16" stop-color="#ecad4c"/><stop offset=".32" stop-color="#ffecac"/><stop offset=".59" stop-color="#b6691f"/><stop offset=".85" stop-color="#68320e"/><stop offset="1" stop-color="#ffcb6b"/>
+ </linearGradient>
+ <linearGradient id="plate" x2="0" y2="1">
+ <stop stop-color="#c87c29"/><stop offset=".07" stop-color="#fff8ba"/><stop offset=".25" stop-color="#ffda84"/><stop offset=".51" stop-color="#f1b858"/><stop offset=".54" stop-color="#e4a148"/><stop offset=".9" stop-color="#cc792d"/><stop offset="1" stop-color="#8b4018"/>
+ </linearGradient>
+ <radialGradient id="glow"><stop stop-color="#fff7bf"/><stop offset="1" stop-color="#fff5c4" stop-opacity="0"/></radialGradient>
+ <g id="end" stroke-linejoin="round">
+ <path d="M5 42L22 23 20 5 44 14 65 10 45 27 60 26 44 42 60 58 45 57 65 74 44 70 20 79 22 61Z" fill="url(#gold)" stroke="#68360f" stroke-width="1.6"/>
+ <path d="M23 9L45 17 53 15 35 29ZM23 75L45 67 53 69 35 55Z" fill="#654016" stroke="#ffcb66"/>
+ <path d="M4 42L30 16 54 42 30 68Z" fill="#12352f" stroke="url(#gold)" stroke-width="4"/>
+ <path d="M5 42L30 19 51 42 30 65Z" stroke="#905d22" stroke-width="3" fill="#301907"/>
+ <path d="M13 42L30 24 47 42 30 60Z" fill="#00b899" stroke="#fff2ad" stroke-width="2"/>
+ <path d="M30 26L15 42 28 37 45 42Z" fill="#aefff5"/>
+ <path d="M30 58L15 42 28 47 45 42Z" fill="#045553"/>
+ <path d="M30 26L28 37 20 42 29 40 40 42Z" fill="#fffbd9"/>
+ <path d="M55 42L61 37 67 42 61 47Z" fill="#844319"/>
+ </g>
+</defs>
+<path d="M9 42L39 4H361L391 42 361 80H39Z" fill="#301b0f" stroke="url(#gold)" stroke-width="3"/>
+<path d="M15 42L40 10H360L385 42 360 74H40Z" fill="url(#plate)" stroke="url(#gold)" stroke-width="4"/>
+<path d="M18 42L45 14H355L382 42 355 70H45Z" fill="url(#glow)" stroke="#884719" stroke-width="1.25"/>
+<path d="M55 15H345M55 69H345" fill="none" stroke="#fff5b4"/>
+<use href="#end"/><use href="#end" transform="translate(400) scale(-1 1)"/>
+</svg>

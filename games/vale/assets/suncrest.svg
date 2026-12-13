@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-260 -76 520 154">
+<defs>
+  <linearGradient id="leaf" x2=".17" y2="1">
+    <stop stop-color="#fffec6"/><stop offset=".21" stop-color="#eda943"/>
+    <stop offset=".46" stop-color="#934415"/><stop offset=".56" stop-color="#ffc562"/>
+    <stop offset=".76" stop-color="#ffe89d"/><stop offset="1" stop-color="#7d3b11"/>
+  </linearGradient>
+  <linearGradient id="edge" x2="0" y2="1">
+    <stop stop-color="#fff5c1"/><stop offset=".5" stop-color="#ffcf70"/><stop offset="1" stop-color="#9e5724"/>
+  </linearGradient>
+  <linearGradient id="quill" x2=".3" y2=".8">
+    <stop stop-color="#50ffe3"/><stop offset=".37" stop-color="#10aa9a"/><stop offset=".64" stop-color="#005d59"/><stop offset="1" stop-color="#032f38"/>
+  </linearGradient>
+  <linearGradient id="tip"><stop stop-color="#ffe7a2"/><stop offset="1" stop-color="#ffa840" stop-opacity="0"/></linearGradient>
+  <radialGradient id="jade"><stop stop-color="white"/><stop offset=".35" stop-color="#8cfff4"/><stop offset=".7" stop-color="#14ffc5"/><stop offset="1" stop-color="#017464"/></radialGradient>
+  <path id="feather" d="M27 17C60 21 88-13 144-24Q127-3 104 0L108-5C76 1 65 31 27 22Z"/>
+  <g id="plume" stroke-linejoin="round">
+    <use href="#feather" fill="url(#leaf)" stroke="#4c2610" stroke-width="2"/>
+    <path d="M43 19C76 13 83-8 139-21Q125-7 108-4L113-10Q66 18 43 19" fill="url(#quill)"/>
+    <path d="M33 19C72 21 89-12 144-24Q123-3 104 0" fill="none" stroke="url(#edge)" stroke-width="1.8"/>
+  </g>
+  <g id="wing">
+    <path fill="url(#tip)" d="M108 10L260 12L109 14Z"/>
+    <path fill="#ffdd91" d="M170 12L178 9 186 12 178 15ZM195 12l3-2 3 2-3 2Z"/>
+    <path fill="url(#leaf)" d="M137 12l14-7 15 7-15 7Z"/>
+    <path fill="#094c46" d="M144 12l7-4 7 4-7 4Z"/>
+    <path d="M55-1Q78-36 104-28Q91-25 78-15Q107-34 145-33Q108-31 67 4Z" fill="url(#leaf)"/>
+    <path d="M39-8L82-48 78-29 128-40 83 13 38 20" fill="#033234" stroke="url(#leaf)" stroke-width="3"/>
+    <use href="#plume" transform="translate(13,-24) rotate(-3)"/>
+    <use href="#plume" transform="translate(11,-18) rotate(7) scale(.94)"/>
+    <use href="#plume" transform="translate(13,-12) rotate(16) scale(.83)"/>
+    <use href="#plume" transform="translate(14,-8) rotate(27) scale(.69)"/>
+    <use href="#plume" transform="translate(13,-4) rotate(40) scale(.55)"/>
+    <path d="M19 23Q60 19 63-19Q56-5 43-7Q53-16 56-41L35-15Z" fill="url(#leaf)" stroke="#462308" stroke-width="2"/>
+    <path d="M24 27Q60 35 63 12Q66 33 47 39L51 32Q41 37 24 27" fill="url(#leaf)"/>
+    <path d="M10 44Q37 48 47 57L36 43 31 44 17 32" fill="url(#leaf)" stroke="#643311"/>
+    <path d="M10-44L32-60 25-37ZM32-25L48-45 40-17Z" fill="url(#leaf)"/>
+    <g transform="translate(38 0)"><path d="M-9 0L0-12 10 0 0 13Z" stroke="#6e320e" fill="url(#leaf)"/><path fill="url(#jade)" d="M-5 0L0-7 6 0 0 7Z"/></g>
+  </g>
+</defs>
+<circle r="43" fill="#062c2b" stroke="url(#leaf)" stroke-width="4"/>
+<circle r="37" fill="none" stroke="#f5c374" stroke-width="4" stroke-dasharray="1 4"/>
+<use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+<path d="M0-74L9-50 34 0 11 45 0 76-11 45-34 0-9-50Z" stroke="#412208" stroke-width="2" fill="url(#leaf)"/>
+<path d="M0-58L30 0 0 58-30 0Z" fill="#513311" stroke="url(#edge)" stroke-width="2"/>
+<path d="M0-48L24 0 0 48-24 0Z" fill="url(#jade)" stroke="#fff8b4" stroke-width="2"/>
+<path d="M0-46L-23 0-10-4Z" fill="#04c5a0"/><path d="M0-46L10-5-10-4Z" fill="#aefff3"/>
+<path d="M0-46L10-5 23 0Z" fill="#00e5bb"/><path d="M-23 0L0 46-10-4Z" fill="#0a897c"/>
+<path d="M23 0L0 46 10-5Z" fill="#007368"/><path d="M-10-4L0 46 10-5 0 14Z" fill="#13edc2"/>
+<path d="M0-26L2-2 14 0 2 2 0 24-2 2-14 0-2-2Z" fill="#fff"/>
+</svg>

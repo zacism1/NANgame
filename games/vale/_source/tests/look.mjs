@@ -26,6 +26,7 @@ for (const arg of process.argv.slice(2)) {
   else if (/^\d+x/.test(arg)) {
     const [width, height] = arg.split('x').map(Number)
     await page.setViewportSize({ width, height })
+    await page.waitForTimeout(240)
   } else await page.screenshot({ path: 'test-output/' + arg + '.jpg', quality: 90 })
 }
 console.log(await page.locator('body').innerText())
