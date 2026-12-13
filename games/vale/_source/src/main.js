@@ -1,3 +1,4 @@
+import { initLanguage, tr, text } from './language.js'
 import '@fontsource/cinzel/latin-700.css'
 import '@fontsource/cinzel/latin-800.css'
 import '@fontsource/alegreya-sans/latin-700.css'
@@ -153,7 +154,7 @@ function toggleSound() {
 }
 $('.audio').innerHTML = icon(muted ? 'volume-x' : 'volume2')
 on('.audio', toggleSound)
-menuEffects($('#title'), s)
+initLanguage(() => loaded, menuEffects($('#title'), s))
 const keys = new Set(),
   motion = { forward: 0, side: 0, turn: 0, run: false, dx: 0, dy: 0, zoom: 0 }
 let drag,
@@ -186,10 +187,12 @@ function show(title, text, actions = {}, type = '') {
   const p = $('#panel')
   p.className = type
   p.innerHTML =
-    '<button id="close" data-act="close" aria-label="Close">' +
+    '<button id="close" data-act="close" aria-label="' +
+    tr('Close') +
+    '">' +
     icon('x') +
     '</button><h2 id="heading">' +
-    title +
+    tr(title) +
     '</h2>' +
     text
   handlers = { close, ...actions }
@@ -208,7 +211,7 @@ $('#panel').onclick = (e) => {
   if (b && !b.disabled) handlers[b.dataset.act]?.(+b.dataset.index)
 }
 const btn = (text, act, i = 0, cls = 'choice') =>
-  '<button class="' + cls + '" data-act="' + act + '" data-index="' + i + '">' + text + '</button>'
+  '<button class="' + cls + '" data-act="' + act + '" data-index="' + i + '">' + tr(text) + '</button>'
 const ui = {
   show,
   close,
@@ -226,7 +229,7 @@ const ui = {
 }
 let toastTimer, locTimer
 function toast(msg) {
-  $('#toast').textContent = msg
+  $('#toast').textContent = tr(msg)
   $('#toast').style.opacity = 1
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => ($('#toast').style.opacity = 0), 3500)
@@ -234,8 +237,10 @@ function toast(msg) {
 function help() {
   show(
     'How to play',
-    '<div class="story"><p>After breaking out of jail, Zac finds Nan at every fire in the vale. Earn five seals from the camp keepers, then visit the Temple of Dawn.</p><p><b>Move</b> with WASD or the left thumbstick. Drag the view or turn with ← →. Hold Shift or the footprints to sprint. Scroll to zoom.</p><p><b>Interact</b> with E or tap a nearby name. Look for the golden flame at each camp. Find Chess Nan at the checkered table. Gold diamonds on the map mark optional puzzle vaults.</p><p><b>Map (M)</b> tracks a camp or takes you back to a fire you’ve found. <b>Journal (J)</b> lists rewards. Esc pauses.</p></div>' +
-      btn('Got it', 'close', 0, 'gold'),
+    text(
+      '<div class="story"><p>After breaking out of jail, Zac finds Nan at every fire in the vale. Earn five seals from the camp keepers, then visit the Temple of Dawn.</p><p><b>Move</b> with WASD or the left thumbstick. Drag the view or turn with ← →. Hold Shift or the footprints to sprint. Scroll to zoom.</p><p><b>Interact</b> with E or tap a nearby name. Look for the golden flame at each camp. Find Chess Nan at the checkered table. Gold diamonds on the map mark optional puzzle vaults.</p><p><b>Map (M)</b> tracks a camp or takes you back to a fire you’ve found. <b>Journal (J)</b> lists rewards. Esc pauses.</p></div>',
+      '<div class="story"><p>พอแหกคุกออกมาได้ แซคก็เจอแนนอยู่ข้างกองไฟทุกกองในหุบเขา สะสมตราจากผู้ดูแลค่ายทั้งห้า แล้วไปที่วิหารรุ่งอรุณ</p><p><b>เดิน</b> ด้วยปุ่ม WASD หรือจอยซ้าย ลากหน้าจอหรือกด ← → เพื่อหันมอง กด Shift หรือปุ่มรอยเท้าค้างเพื่อวิ่งเร็ว หมุนล้อเมาส์เพื่อซูม</p><p><b>โต้ตอบ</b> ด้วยปุ่ม E หรือแตะชื่อที่อยู่ใกล้ มองหาเปลวไฟสีทองในแต่ละค่าย แนนเซียนหมากรุกนั่งรออยู่ที่โต๊ะหมากรุกสากล สัญลักษณ์ข้าวหลามตัดสีทองบนแผนที่คือห้องสมบัติที่มีปริศนาพิเศษ</p><p><b>แผนที่ (M)</b> ใช้นำทางไปค่ายหรือเดินทางกลับกองไฟที่เคยพบ ดูรางวัลใน<b>บันทึก (J)</b> กด Esc เพื่อพักเกม</p></div>',
+    ) + btn('Got it', 'close', 0, 'gold'),
   )
 }
 function pause() {
@@ -243,8 +248,11 @@ function pause() {
     'Rest by the fire',
     '<p class="note">' +
       (storage
-        ? 'Progress saved on this device.'
-        : 'Storage unavailable. Keep this tab open to keep your progress.') +
+        ? text('Progress saved on this device.', 'บันทึกเกมไว้ในอุปกรณ์นี้แล้ว')
+        : text(
+            'Storage unavailable. Keep this tab open to keep your progress.',
+            'บันทึกเกมไม่ได้ โปรดเปิดแท็บนี้ไว้เพื่อเล่นต่อ',
+          )) +
       '</p>' +
       btn('Resume', 'close', 0, 'gold') +
       btn('How to play', 'help') +
@@ -264,13 +272,22 @@ function pause() {
         started = false
         close()
         $('#hud').hidden = true
+        // Recreate translated world labels if the player changes language here.
+        $('#markers').replaceChildren()
+        labels.clear()
+        lastCamp = -1
+        $('#location').style.opacity = 0
+        $('#toast').style.opacity = 0
         $('#title').hidden = false
-        $('#play').textContent = 'Continue'
+        $('#play').textContent = tr('Continue')
       },
       reset: () =>
         show(
           'Start over?',
-          '<p>This clears all progress, including your saved chess game.</p>' +
+          text(
+            '<p>This clears all progress, including your saved chess game.</p>',
+            '<p>ความคืบหน้าทั้งหมดจะถูกลบ รวมถึงเกมหมากรุกที่บันทึกไว้</p>',
+          ) +
             btn('Keep playing', 'close') +
             btn('Clear and restart', 'yes'),
           {
@@ -289,8 +306,8 @@ function journal() {
     'Zac’s journal',
     '<p>' +
       (s.won
-        ? 'The temple is lit. You are Keeper of the Vale.'
-        : 'Win all five seals and light the Temple of Dawn.') +
+        ? text('The temple is lit. You are Keeper of the Vale.', 'วิหารสว่างไสวแล้ว คุณคือผู้พิทักษ์หุบเขา')
+        : text('Win all five seals and light the Temple of Dawn.', 'สะสมตราทั้งห้าแล้วจุดไฟที่วิหารรุ่งอรุณ')) +
       '</p>' +
       camps
         .map(
@@ -298,28 +315,24 @@ function journal() {
             '<div>' +
             ((c.id === 5 ? s.won : s.seals.includes(c.id)) ? '✓' : '◇') +
             ' ' +
-            c.name +
+            tr(c.name) +
             ' · ' +
             Math.round(near(s, c)) +
-            ' m</div>',
+            text(' m</div>', ' ม.</div>'),
         )
         .join('') +
       '<p>' +
-      s.gold +
-      ' gold · ' +
-      s.xp +
-      ' XP · ' +
-      s.wins +
-      ' chess wins<br>' +
-      s.pets.length +
-      ' animals befriended · ' +
-      s.gems.length +
-      ' shards<br>' +
-      s.vaults.length +
-      ' / ' +
-      vaults.length +
-      ' sun vaults opened</p><p class="note">' +
-      (s.boots ? 'Trail boots equipped · 35% faster' : 'Spend 45 gold on trail boots at Merchant Nan.') +
+      text(
+        `${s.gold} gold · ${s.xp} XP · ${s.wins} chess wins<br>${s.pets.length} animals befriended · ${s.gems.length} shards<br>${s.vaults.length} / ${vaults.length} sun vaults opened`,
+        `${s.gold} ทอง · ${s.xp} XP · ชนะหมากรุก ${s.wins} ครั้ง<br>ผูกมิตรกับสัตว์ ${s.pets.length} ตัว · เศษหยก ${s.gems.length} ชิ้น<br>เปิดห้องสมบัติแล้ว ${s.vaults.length} จาก ${vaults.length} ห้อง`,
+      ) +
+      '</p><p class="note">' +
+      (s.boots
+        ? text('Trail boots equipped · 35% faster', 'สวมรองเท้าเดินป่าแล้ว · เร็วขึ้น 35%')
+        : text(
+            'Spend 45 gold on trail boots at Merchant Nan.',
+            'ซื้อรองเท้าเดินป่าจากแม่ค้าแนนได้ในราคา 45 ทอง',
+          )) +
       '</p>' +
       btn('Open map', 'map'),
     { map: mapView },
@@ -420,18 +433,27 @@ function mapView() {
     '<canvas id="atlas" width="688" height="688"></canvas><div class="stack">' +
       camps
         .map((c) =>
-          btn(c.id + 1 + ' · ' + c.name, 'track', c.id, c.id === s.goal ? 'choice tracked' : 'choice'),
+          btn(
+            c.id + 1 + ' · ' + tr(c.name),
+            'track',
+            c.id,
+            c.id === s.goal ? 'choice tracked' : 'choice',
+          ),
         )
         .join('') +
       '</div><p class="note">' +
       Math.round(near(s, target)) +
-      ' m to ' +
-      target.name +
+      text(' m to ', ' ม. ถึง') +
+      tr(target.name) +
       ' · ' +
-      (s.visited.includes(s.goal) ? 'Fire found' : 'Visit to unlock travel') +
+      (s.visited.includes(s.goal)
+        ? text('Fire found', 'พบกองไฟแล้ว')
+        : text('Visit to unlock travel', 'ไปที่ค่ายเพื่อปลดล็อกการเดินทางด่วน')) +
       '</p>' +
       btn(
-        s.visited.includes(s.goal) ? 'Travel to ' + target.name : 'Track ' + target.name,
+        s.visited.includes(s.goal)
+          ? text('Travel to ', 'เดินทางไป') + tr(target.name)
+          : text('Track ', 'นำทางไป') + tr(target.name),
         s.visited.includes(s.goal) ? 'travel' : 'close',
         s.goal,
         'gold',
@@ -454,13 +476,31 @@ function reward(amt, xp) {
   setTimeout(() => tone(880, 0.62), 160)
   save()
 }
-const stories = [
-  'I thought I’d escaped, too. Then I met the other twenty-three Nans.',
-  'Every crossing puzzle has a safe path. Remember where you fell.',
-  'At the stone game, leave a multiple of one more than the most Nan can take.',
-  'The glow on the river marks three timber bridges. Or just swim.',
-  'Each jade shard is worth eight gold. I keep mine under the chessboard.',
-  'The council left one last puzzle in the fire. Only the keeper of five seals can see it.',
+const stories = () => [
+  text(
+    'I thought I’d escaped, too. Then I met the other twenty-three Nans.',
+    'ฉันก็นึกว่าหนีพ้นแล้วเหมือนกัน จนมาเจอแนนอีกยี่สิบสามคน',
+  ),
+  text(
+    'Every crossing puzzle has a safe path. Remember where you fell.',
+    'ปริศนาข้ามทางมีทางปลอดภัยเสมอ จำไว้ให้ดีว่าพลาดตรงไหน',
+  ),
+  text(
+    'At the stone game, leave a multiple of one more than the most Nan can take.',
+    'เวลาเล่นเกมหยิบหิน ให้เหลือหินเป็นจำนวนเท่าของจำนวนสูงสุดที่หยิบได้บวกหนึ่ง เช่น ถ้าหยิบได้มากสุด 3 ก้อน ให้เหลือ 4 หรือ 8 ก้อน',
+  ),
+  text(
+    'The glow on the river marks three timber bridges. Or just swim.',
+    'แสงบนแม่น้ำบอกตำแหน่งสะพานไม้ทั้งสามแห่ง หรือจะว่ายข้ามไปเลยก็ได้',
+  ),
+  text(
+    'Each jade shard is worth eight gold. I keep mine under the chessboard.',
+    'เศษหยกแต่ละชิ้นมีค่าแปดทอง ฉันซ่อนของฉันไว้ใต้กระดานหมากรุก',
+  ),
+  text(
+    'The council left one last puzzle in the fire. Only the keeper of five seals can see it.',
+    'สภาซ่อนปริศนาสุดท้ายไว้ในกองไฟ มีเพียงผู้ที่ครองตราทั้งห้าเท่านั้นที่จะมองเห็น',
+  ),
 ]
 function interact(o = view?.nearby) {
   if (paused) return
@@ -469,7 +509,7 @@ function interact(o = view?.nearby) {
     return
   }
   if (near(s, o) > o.range) {
-    toast('Get closer to ' + o.name + ' to interact.')
+    toast(text('Get closer to ' + o.name + ' to interact.', 'เข้าไปใกล้' + tr(o.name) + 'อีกหน่อย'))
     return
   }
   if (o.kind === 'vault') {
@@ -478,7 +518,10 @@ function interact(o = view?.nearby) {
     return trial(type, ui, () => {
       s.vaults.push(o.id)
       reward(30, 40)
-      show('Vault unlocked', '<p>+30 gold · +40 XP</p>' + btn('Continue', 'close', 0, 'gold'))
+      show(
+        'Vault unlocked',
+        text('<p>+30 gold · +40 XP</p>', '<p>+30 ทอง · +40 XP</p>') + btn('Continue', 'close', 0, 'gold'),
+      )
     })
   }
   if (o.kind === 'gem') {
@@ -493,24 +536,35 @@ function interact(o = view?.nearby) {
     if (!s.pets.includes(o.id)) {
       s.pets.push(o.id)
       reward(5, 10)
-      toast(o.name + ' befriended · +5 gold')
-    } else toast('Your ' + o.name.toLowerCase() + ' friend remembers you.')
+      toast(text(o.name + ' befriended · +5 gold', 'ผูกมิตรกับ' + tr(o.name) + 'แล้ว · +5 ทอง'))
+    } else
+      toast(text('Your ' + o.name.toLowerCase() + ' friend remembers you.', tr(o.name) + 'จำคุณได้ด้วย'))
     return
   }
   if (o.kind === 'chess') return chess(s, ui)
   if (o.kind === 'story')
-    return show(o.name, '<p>“' + stories[o.c.id] + '”</p>' + btn('View journal', 'log'), { log: journal })
+    return show(o.name, '<p>“' + stories()[o.c.id] + '”</p>' + btn('View journal', 'log'), {
+      log: journal,
+    })
   if (o.kind === 'shop')
     return show(
       o.name,
-      '<p>“That orange suit is easy to spot in the jungle, Zac.”</p><p><b>' +
+      text(
+        '<p>“That orange suit is easy to spot in the jungle, Zac.”</p><p><b>',
+        '<p>“แซค ใส่ชุดสีส้มแบบนี้อยู่กลางป่าก็เห็นแต่ไกลเลยนะ”</p><p><b>',
+      ) +
         s.gold +
-        ' gold</b></p><p>Trail boots increase movement speed by 35%.</p>' +
+        text(
+          ' gold</b></p><p>Trail boots increase movement speed by 35%.</p>',
+          ' ทอง</b></p><p>รองเท้าเดินป่าช่วยให้เคลื่อนที่เร็วขึ้น 35%</p>',
+        ) +
         (s.boots
-          ? '<p>Boots equipped</p>'
+          ? text('<p>Boots equipped</p>', '<p>สวมรองเท้าแล้ว</p>')
           : s.gold >= 45
             ? btn('Buy boots · 45 gold', 'buy', 0, 'gold')
-            : '<p class="note">You need ' + (45 - s.gold) + ' more gold.</p>') +
+            : text('<p class="note">You need ', '<p class="note">ยังขาดอีก ') +
+              (45 - s.gold) +
+              text(' more gold.</p>', ' ทอง</p>')) +
         btn('Leave', 'close'),
       {
         buy: () => {
@@ -527,24 +581,33 @@ function interact(o = view?.nearby) {
   if (final && s.seals.length < 5)
     return show(
       'The gate is sealed',
-      '<p>“You have ' +
+      text('<p>“You have ', '<p>“แซค ตอนนี้เธอมีตรา ') +
         s.seals.length +
-        ' seals, Zac. Return with all five.”</p>' +
+        text(' seals, Zac. Return with all five.”</p>', ' ดวง กลับมาเมื่อได้ครบห้าดวงนะ”</p>') +
         btn('Find the camps', 'map'),
       { map: mapView },
     )
   show(
     o.name,
     '<p class="note">' +
-      c.name +
+      tr(c.name) +
       '</p><p>“' +
       [
-        'You got past my jail doors, Zac. Let’s see if you can keep nine fires lit at once.',
-        'Listen to the forest and repeat its song.',
-        'Last stone wins, Zac. You choose how many to take.',
-        'Can you find a way through the mist? Mind the traps.',
-        'One more fire, Zac. Make every ember glow.',
-        'Five seals. One last flame. Light the old temple, Zac.',
+        text(
+          'You got past my jail doors, Zac. Let’s see if you can keep nine fires lit at once.',
+          'แซค เธอผ่านประตูคุกของฉันมาได้แล้ว ทีนี้ลองทำให้ไฟทั้งเก้ากองติดพร้อมกันดูสิ',
+        ),
+        text('Listen to the forest and repeat its song.', 'ฟังเสียงป่าแล้วเล่นทำนองตามให้ถูก'),
+        text(
+          'Last stone wins, Zac. You choose how many to take.',
+          'ใครหยิบหินก้อนสุดท้ายชนะ แซค เธอเลือกได้เลยว่าจะหยิบกี่ก้อน',
+        ),
+        text('Can you find a way through the mist? Mind the traps.', 'หาทางฝ่าหมอกไปได้ไหม ระวังกับดักด้วยล่ะ'),
+        text('One more fire, Zac. Make every ember glow.', 'อีกกองเดียวแซค จุดไฟให้ลุกครบทุกกองเลย'),
+        text(
+          'Five seals. One last flame. Light the old temple, Zac.',
+          'ตราทั้งห้ากับเปลวไฟสุดท้าย แซค จุดไฟให้วิหารโบราณสว่างอีกครั้งเถอะ',
+        ),
       ][c.id] +
       '”</p>' +
       btn(
@@ -564,14 +627,17 @@ function interact(o = view?.nearby) {
           const coins = done ? 8 : final ? 100 : 20
           reward(coins, done ? 15 : final ? 160 : 50)
           show(
-            final ? 'Keeper of the Vale' : done ? 'Trial complete' : 'Seal earned',
+            final ? tr('Keeper of the Vale') : done ? 'Trial complete' : 'Seal earned',
             '<p>' +
               (final
-                ? 'The temple shines again. The council names Zac Keeper of the Vale. The jungle is still yours to explore.'
-                : c.name + ' · ' + s.seals.length + ' of 5 seals') +
+                ? text(
+                    'The temple shines again. The council names Zac Keeper of the Vale. The jungle is still yours to explore.',
+                    'วิหารส่องแสงอีกครั้ง สภาแต่งตั้งแซคเป็นผู้พิทักษ์หุบเขาแล้ว ออกสำรวจป่าต่อได้เลย',
+                  )
+                : tr(c.name) + ' · ' + s.seals.length + text(' of 5 seals', ' จาก 5 ตรา')) +
               '</p><p><b>+' +
               coins +
-              ' gold</b></p>' +
+              text(' gold</b></p>', ' ทอง</b></p>') +
               btn('Continue', 'close', 0, 'gold') +
               btn('Map', 'map'),
             { map: mapView },
@@ -599,7 +665,7 @@ function hud() {
       reward(10, 20)
       toast('Fast travel unlocked · +10 gold')
     }
-    $('#location').textContent = camp.name
+    $('#location').textContent = tr(camp.name)
     $('#location').style.opacity = 1
     clearTimeout(locTimer)
     locTimer = setTimeout(() => ($('#location').style.opacity = 0), 2200)
@@ -611,24 +677,26 @@ function hud() {
   $('#aim').textContent =
     near(s, goal) < 12
       ? s.won
-        ? 'Keeper of the Vale'
-        : goal.nan + ' · ' + s.seals.length + '/5 seals'
-      : goal.name + ' · ' + Math.round(near(goal, s)) + ' m'
+        ? tr('Keeper of the Vale')
+        : tr(goal.nan) + ' · ' + s.seals.length + text('/5 seals', '/5 ตรา')
+      : tr(goal.name) + ' · ' + Math.round(near(goal, s)) + text(' m', ' ม.')
   $('#gold').textContent = s.gold
   $('#level').textContent = 1 + Math.floor(s.xp / 100)
   $('#energy').style.width = s.energy + '%'
   $('#xp').style.width = (s.xp % 100) + '%'
-  $('#verb').textContent = nearby
-    ? {
-        vault: 'Unlock',
-        chess: 'Play chess',
-        pet: 'Befriend',
-        gem: 'Collect',
-        trial: 'Talk',
-        shop: 'Trade',
-        story: 'Listen',
-      }[nearby.kind]
-    : 'Interact'
+  $('#verb').textContent = tr(
+    nearby
+      ? {
+          vault: 'Unlock',
+          chess: 'Play chess',
+          pet: 'Befriend',
+          gem: 'Collect',
+          trial: 'Talk',
+          shop: 'Trade',
+          story: 'Listen',
+        }[nearby.kind]
+      : 'Interact',
+  )
   $('#use').classList.toggle('ready', !!nearby)
   for (const [o, el] of labels)
     if (!active.includes(o)) {
@@ -640,7 +708,7 @@ function hud() {
     let el = labels.get(o)
     if (!el) {
       el = document.createElement('button')
-      el.innerHTML = icon(badges[o.kind]) + '<span>' + o.name + '</span>'
+      el.innerHTML = icon(badges[o.kind]) + '<span>' + tr(o.name) + '</span>'
       $('#markers').append(el)
       el.onclick = () => interact(o)
       labels.set(o, el)
@@ -677,8 +745,11 @@ function frame(now) {
     tone([220, 293.66, 330, 392, 440][Math.floor(Math.random() * 5)], 2.7, 0.022)
   }
 }
+// Keep the physical shortcuts usable while a Thai keyboard layout is active.
+const controlKey = (e) =>
+  /^Key[A-Z]$/.test(e.code) && /[ก-๛]/.test(e.key) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase()
 window.addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase()
+  const k = controlKey(e)
   if (k === 'escape') {
     if (!$('#overlay').hidden) close()
     else if (started) pause()
@@ -694,7 +765,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'j') journal()
   if (k === 'p') pause()
 })
-window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
+window.addEventListener('keyup', (e) => keys.delete(controlKey(e)))
 window.addEventListener('blur', () => {
   reset()
   if (!paused) pause()
@@ -759,12 +830,12 @@ on('#use', () => interact())
 on('#pause', pause)
 on('#help', help)
 const play = $('#play')
-if (loaded) play.textContent = 'Continue'
+
 on('#play', async () => {
   sound()
   tone(330, 0.5)
   play.disabled = true
-  play.textContent = 'Entering…'
+  play.textContent = tr('Entering…')
   try {
     if (!world) {
       const [{ world: make }] = await Promise.all([import('./world.js'), preload()])
@@ -783,7 +854,10 @@ on('#play', async () => {
     console.error(err)
     show(
       'Couldn’t enter the vale',
-      '<p>Check your connection and WebGL 2 support, then try again.</p>' + btn('Retry', 'retry'),
+      text(
+        '<p>Check your connection and WebGL 2 support, then try again.</p>',
+        '<p>ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตและการรองรับ WebGL 2 แล้วลองอีกครั้ง</p>',
+      ) + btn('Retry', 'retry'),
       {
         retry: () => {
           close()
@@ -793,7 +867,7 @@ on('#play', async () => {
     )
   } finally {
     play.disabled = false
-    play.textContent = 'Continue'
+    play.textContent = tr('Continue')
   }
 })
 requestAnimationFrame(frame)

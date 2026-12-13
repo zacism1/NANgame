@@ -1013,3 +1013,115 @@ button:disabled {
     font-size: 16px;
   }
 }
+
+/* Keep the language choice clear of the characters and the sound control. */
+.language {
+  display: flex;
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--top) + 3px);
+  right: calc(var(--pad) + 58px);
+  border: 1px solid #d2ab60;
+  background: #071b19eb;
+  border-radius: 24px;
+  padding: 3px;
+  box-shadow: 0 2px 9px #00141266;
+}
+.language button {
+  color: #fff1cc;
+  font:
+    600 14px/1.35 'Thonburi',
+    'Leelawadee UI',
+    'Noto Sans Thai',
+    system-ui,
+    sans-serif;
+  min-height: 34px;
+  min-width: 54px;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+.language button[aria-pressed='true'] {
+  background: linear-gradient(#ffe6a0, #e2a64d);
+  color: #301d0b;
+}
+html:lang(th) {
+  --thai: 'Thonburi', 'Leelawadee UI', 'Noto Sans Thai', system-ui, sans-serif;
+  font: 600 16px/1.5 var(--thai);
+}
+:lang(th) :is(.eyebrow, .sub, .gold, #heading, #location, #toast, strong, h2, h3) {
+  font-family: var(--thai);
+  letter-spacing: normal;
+  line-height: 1.45;
+}
+:lang(th) .eyebrow {
+  font-size: clamp(15px, 1.4vw, 22px);
+}
+:lang(th) .sub {
+  font-size: clamp(17px, 1.55vw, 26px);
+}
+:lang(th) #panel p {
+  line-height: 1.55;
+}
+:lang(th) .choice {
+  font-size: 15px;
+}
+:lang(th) #use {
+  font-size: 15px;
+}
+:lang(th) #markers button {
+  font-size: 14px;
+}
+:lang(th) #objective {
+  font-size: 14px;
+}
+:lang(th) #help {
+  font-size: 16px;
+}
+:lang(th) .tips {
+  font-size: 13px;
+}
+:lang(th) #play {
+  font-size: clamp(16px, 2.2vw, 23px);
+}
+@media (max-width: 460px) {
+  .back {
+    font-size: 12px;
+    padding: 9px 1px;
+    gap: 4px;
+  }
+  .language {
+    right: calc(var(--pad) + 47px);
+    top: var(--top);
+  }
+  .language button {
+    font-size: 13px;
+    min-width: 44px;
+    padding: 4px 8px;
+  }
+  #title .audio {
+    width: 41px;
+    height: 41px;
+  }
+  :lang(th) #play {
+    font-size: 18px;
+  }
+  :lang(th) #markers button {
+    font-size: 12px;
+  }
+}
+@media (max-height: 540px) {
+  :lang(th) .eyebrow,
+  :lang(th) .sub {
+    font-size: 14px;
+  }
+  :lang(th) #panel p {
+    font-size: 14px;
+  }
+  :lang(th) #panel .choice {
+    font-size: 14px;
+    padding: 6px;
+  }
+  :lang(th) #objective {
+    font-size: 13px;
+  }
+}

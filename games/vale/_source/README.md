@@ -21,3 +21,7 @@ Install Google Chrome and run `npx playwright install webkit` once. Run `npm tes
 The Pages branch serves the parent directory. Copy dist contents to its parent, remove stale hashed bundles there and commit the source and web build together. Do not publish node_modules or test-output. Keep the site paths relative for subdirectory hosting.
 
 See ART.md for menu artwork and public/THIRD-PARTY-NOTICES.txt for dependencies.
+
+## Language
+
+Select English or ไทย in the arcade header or on the Embervale title screen. Both pages use the browser preference `nan-arcade-language`, separate from the adventure save. The title screen also accepts `?lang=th` and `?lang=en`. Return to the title screen from Pause to switch mid-adventure. Run `node tests/language.mjs` after building to test both languages in the full arcade checkout.

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles/shared.css" />
-  <link rel="stylesheet" href="styles/hub.css" />
+  <link rel="stylesheet" href="styles/hub.css?v=languages" />
 </head>
 <body>
   <div class="hub-page">
@@ -20,6 +20,10 @@
       <div class="hub-hero-text">
         <h1 class="hub-title">NAN Arcade</h1>
         <p class="hub-tagline">A collection of games starring Nan. Pick a game below and jump in.</p>
+      </div>
+      <div class="language" role="group" aria-label="Language">
+        <button type="button" lang="en" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" lang="th" data-lang="th" aria-pressed="false">ไทย</button>
       </div>
     </header>
 
@@ -33,6 +37,6 @@
     </footer>
   </div>
 
-  <script src="js/hub.js"></script>
+  <script src="js/hub.js?v=languages"></script>
 </body>
 </html>

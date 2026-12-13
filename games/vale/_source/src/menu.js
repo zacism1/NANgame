@@ -1,3 +1,4 @@
+import { text } from './language.js'
 // Light sources use the painting’s coordinate system so they stay attached
 // to the same details across different crops and display rotations.
 export function menuEffects(title, state) {
@@ -123,7 +124,13 @@ export function menuEffects(title, state) {
   function sync() {
     cancelAnimationFrame(raf)
     if (title.hidden || document.hidden) return
-    seals.setAttribute('aria-label', state.seals.length + ' of 5 camp seals earned')
+    seals.setAttribute(
+      'aria-label',
+      text(
+        state.seals.length + ' of 5 camp seals earned',
+        'ได้รับตราแล้ว ' + state.seals.length + ' จาก 5 ตรา',
+      ),
+    )
     Array.from(seals.children).forEach((stone, i) =>
       stone.classList.toggle('earned', state.seals.includes(i)),
     )
@@ -134,4 +141,5 @@ export function menuEffects(title, state) {
   motion.addEventListener('change', sync)
   document.addEventListener('visibilitychange', sync)
   sync()
+  return sync
 }

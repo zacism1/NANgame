@@ -1,8 +1,8 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { resolve, extname, sep } from 'node:path'
-const root = resolve('dist')
-export async function serve() {
+export async function serve(directory = 'dist') {
+  const root = resolve(directory)
   const server = createServer(async (req, res) => {
     const p = resolve(
       root,
@@ -23,6 +23,8 @@ export async function serve() {
           '.css': 'text/css',
           '.woff2': 'font/woff2',
           '.webp': 'image/webp',
+          '.jpg': 'image/jpeg',
+          '.png': 'image/png',
           '.svg': 'image/svg+xml',
         }[extname(p)] || 'application/octet-stream',
       )

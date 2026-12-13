@@ -233,3 +233,47 @@
   .game-card.vale {background-position:68% center; background-image:linear-gradient(90deg,#021818ee, #0218189c 58%,transparent),url("../games/vale/assets/vale.webp")}
   .vale .game-card-desc {width: 70%; font-size:14px;}
 }
+
+.hub-hero {grid-template-columns:auto 1fr auto}
+.language {
+  justify-self: end;
+  align-self: start;
+  display: flex;
+  padding: 3px;
+  position: relative;
+  border: 1px solid #89cfff52;
+  border-radius: 14px;
+  background: #081522;
+}
+.language button {
+  border: none;
+  border-radius: 10px;
+  color: #cce3f5;
+  font: 600 15px/1.4 "Space Grotesk", "Thonburi", system-ui, sans-serif;
+  padding: 7px 14px;
+  min-width: 64px;
+  min-height: 38px;
+  cursor: pointer;
+  background: transparent;
+}
+.language button:hover {background: #183148}
+.language button[aria-pressed=true] {color: #031524; background: #68caff}
+.language button:focus-visible {outline: 2px solid white; outline-offset: 2px}
+:lang(th) :is(.hub-tagline,.game-card-desc,.game-card-footer,.hub-section-title,.hub-footer) {
+  font-family: "Thonburi", "Leelawadee UI", "Noto Sans Thai", system-ui, sans-serif;
+  line-height: 1.6;
+  letter-spacing: normal;
+}
+:lang(th) .game-card-desc {font-size: 15px}
+:lang(th) :is(.game-badge,.game-card-cta,.hub-section-title,.hub-footer){font-size:14px;letter-spacing:normal}
+@media(max-width:740px){
+  .hub-hero {grid-template-columns:auto 1fr;gap:18px; padding:18px 20px 24px}
+  .language{grid-column:1/-1;grid-row:1;justify-self:center}
+  .hub-page{padding:16px 16px 40px}
+  .hub-hero-text{text-align:left}
+  .hub-avatar{display:block;width:72px;height:72px}
+  .hub-title{font-size:clamp(21px,5.8vw,32px)}
+  .hub-tagline{font-size:14px}
+  .hub-hero{margin-bottom:24px}
+  .game-grid{grid-template-columns:minmax(0,1fr)}
+}

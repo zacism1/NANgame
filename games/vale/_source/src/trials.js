@@ -1,3 +1,4 @@
+import { text } from './language.js'
 import { Chess } from './chess.js'
 
 export function toggle(v, i) {
@@ -14,7 +15,7 @@ const pick = (n) => Math.floor(Math.random() * n)
 const tiles = (list, cols = 3) =>
   '<div class="puzzle" style="grid-template-columns:repeat(' + cols + ',1fr)">' + list.join('') + '</div>'
 const tile = (label, i, lit = false) =>
-  '<button aria-label="Tile ' +
+  text('<button aria-label="Tile ', '<button aria-label="ช่องที่ ') +
   (i + 1) +
   '" class="tile ' +
   (lit ? 'lit' : '') +
@@ -33,11 +34,14 @@ export function trial(type, ui, win) {
     function draw() {
       show(
         type === 'gate' ? 'The last flame' : 'Nine embers',
-        '<p>Light all nine fires. Each tap flips that fire and its neighbours above, below and to either side.</p>' +
+        text(
+          '<p>Light all nine fires. Each tap flips that fire and its neighbours above, below and to either side.</p>',
+          '<p>จุดไฟให้ครบทั้ง 9 กอง แตะหนึ่งครั้งเพื่อสลับสถานะไฟกองนั้นและกองที่ติดกันด้านบน ล่าง ซ้าย และขวา</p>',
+        ) +
           tiles(grid(9, (i) => tile(icon('flame'), i, mask & (1 << i)))) +
           '<div class="note">' +
           count +
-          ' moves</div><div class="stack">' +
+          text(' moves</div><div class="stack">', ' ครั้ง</div><div class="stack">') +
           btn('Reset', 'reset') +
           btn('New puzzle', 'new') +
           '</div>',
@@ -63,22 +67,30 @@ export function trial(type, ui, win) {
     const limit = 2 + pick(3)
     let n = 11 + pick(10)
     if (n % (limit + 1) === 0) n++
-    let msg = 'You go first.'
+    let msg = text('You go first.', 'คุณเริ่มก่อน')
     function draw() {
       show(
         'The last stone',
-        '<p>Take 1 to ' +
+        text('<p>Take 1 to ', '<p>หยิบหินตาละ 1 ถึง ') +
           limit +
-          ' stones each turn. Whoever takes the last one wins.</p><h2>' +
+          text(
+            ' stones each turn. Whoever takes the last one wins.</p><h2>',
+            ' ก้อน ใครหยิบก้อนสุดท้ายชนะ</p><h2>เหลือ ',
+          ) +
           n +
-          ' left</h2><p style="color:#86eacf;letter-spacing:5px;overflow-wrap:anywhere">' +
+          text(
+            ' left</h2><p style="color:#86eacf;letter-spacing:5px;overflow-wrap:anywhere">',
+            ' ก้อน</h2><p style="color:#86eacf;letter-spacing:5px;overflow-wrap:anywhere">',
+          ) +
           '◆'.repeat(n) +
           '</p><p>' +
           msg +
           '</p>' +
           (n
             ? '<div class="stack">' +
-              grid(Math.min(n, limit), (i) => btn('Take ' + (i + 1), 'take', i + 1)).join('') +
+              grid(Math.min(n, limit), (i) => btn(text('Take ', 'หยิบ ') + (i + 1), 'take', i + 1)).join(
+                '',
+              ) +
               '</div>'
             : btn('Rematch', 'again')),
         {
@@ -87,7 +99,10 @@ export function trial(type, ui, win) {
             if (!n) return win()
             const k = n % (limit + 1) || 1 + pick(Math.min(n, limit))
             n -= k
-            msg = 'Nan took ' + k + '. ' + (n ? 'Your move.' : 'Nan wins this round.')
+            msg = text(
+              'Nan took ' + k + '. ' + (n ? 'Your move.' : 'Nan wins this round.'),
+              'แนนหยิบไป ' + k + ' ก้อน ' + (n ? 'ตาคุณแล้ว' : 'รอบนี้แนนชนะ'),
+            )
             tone(225)
             draw()
           },
@@ -100,7 +115,7 @@ export function trial(type, ui, win) {
     const pattern = grid(5, () => pick(4))
     let pos = 0,
       locked = true
-    function draw(lit = -1, msg = 'Watch the sequence') {
+    function draw(lit = -1, msg = text('Watch the sequence', 'จำลำดับที่สว่างขึ้น')) {
       show(
         'Forest echoes',
         '<p>' +
@@ -120,14 +135,14 @@ export function trial(type, ui, win) {
             if (pattern[pos] !== i) {
               tone(130)
               pos = 0
-              draw(-1, 'Try again from the start.')
+              draw(-1, text('Try again from the start.', 'ลองใหม่ตั้งแต่ต้น'))
               return
             }
             tone(290 + i * 105)
             pos++
             if (pos === 5) return win()
-            draw(i, 'Repeat the sequence')
-            after(() => draw(-1, 'Repeat the sequence'), 200)
+            draw(i, text('Repeat the sequence', 'แตะตามลำดับที่เห็น'))
+            after(() => draw(-1, text('Repeat the sequence', 'แตะตามลำดับที่เห็น')), 200)
           },
           replay: play,
         },
@@ -142,7 +157,7 @@ export function trial(type, ui, win) {
     function flash(i) {
       if (i === 5) {
         locked = false
-        draw(-1, 'Repeat the sequence')
+        draw(-1, text('Repeat the sequence', 'แตะตามลำดับที่เห็น'))
         return
       }
       tone(290 + pattern[i] * 105)
@@ -161,7 +176,10 @@ export function trial(type, ui, win) {
     const cells = grid(16, (i) => safe.includes(i) || Math.random() > 0.55)
     let path = [0],
       seen = new Set(),
-      message = 'Reach the crown by moving one square at a time. Hidden traps return you to the start.'
+      message = text(
+        'Reach the crown by moving one square at a time. Hidden traps return you to the start.',
+        'เดินทีละช่องไปให้ถึงมงกุฎ ห้ามเดินทแยง ถ้าเหยียบกับดักจะต้องกลับไปเริ่มใหม่',
+      )
     function draw() {
       show(
         'Mistwood crossing',
@@ -195,12 +213,15 @@ export function trial(type, ui, win) {
             if (cells[i]) {
               tone(440)
               path.push(i)
-              message = 'Safe footing. Keep going.'
+              message = text('Safe footing. Keep going.', 'ช่องนี้ปลอดภัย เดินต่อเลย')
             } else {
               tone(140)
               seen.add(i)
               path = [0]
-              message = 'A trap! The cross marks it for your next attempt.'
+              message = text(
+                'A trap! The cross marks it for your next attempt.',
+                'เจอกับดักแล้ว! ครั้งหน้าอย่าเหยียบช่องที่มีกากบาทนะ',
+              )
             }
             draw()
           },
@@ -300,15 +321,19 @@ export function chess(s, ui) {
       .join('')
     const msg = over
       ? game.isDraw()
-        ? 'Draw · +5 gold'
+        ? text('Draw · +5 gold', 'เสมอ · +5 ทอง')
         : game.turn() === 'w'
-          ? 'Checkmate. Nan wins.'
-          : 'Checkmate! +60 gold'
-      : (game.turn() === 'w' ? 'Your move · White' : 'Nan is thinking…') +
-        (game.inCheck() ? ' · Check' : '')
+          ? text('Checkmate. Nan wins.', 'รุกจน แนนชนะ')
+          : text('Checkmate! +60 gold', 'รุกจน! คุณชนะ · +60 ทอง')
+      : (game.turn() === 'w'
+          ? text('Your move · White', 'ตาคุณเดิน · ฝ่ายขาว')
+          : text('Nan is thinking…', 'แนนกำลังคิด…')) + (game.inCheck() ? text(' · Check', ' · รุก') : '')
     show(
       'Chess Nan',
-      '<div class="note">Beginner · ~800 Elo · Win 60 gold</div><div id="board">' +
+      text(
+        '<div class="note">Beginner · ~800 Elo · Win 60 gold</div><div id="board">',
+        '<div class="note">มือใหม่ · ประมาณ 800 Elo · ชนะรับ 60 ทอง</div><div id="board">',
+      ) +
         board +
         '</div><b>' +
         msg +
@@ -318,7 +343,13 @@ export function chess(s, ui) {
             promo
               .map((m, i) =>
                 btn(
-                  'Promote to ' + { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[m.promotion],
+                  text('Promote to ', 'เปลี่ยนเบี้ยเป็น') +
+                    {
+                      q: text('queen', 'ควีน'),
+                      r: text('rook', 'เรือ'),
+                      b: text('bishop', 'บิชอป'),
+                      n: text('knight', 'ม้า'),
+                    }[m.promotion],
                   'promote',
                   i,
                 ),

@@ -693,10 +693,11 @@
       canvas.focus?.();
     }
 
-    function selectLanguage(lang) {
+    function selectLanguage(lang, fromArcade = false) {
       language = lang;
       setLocalizedControls();
-      initAudio();
+      if (fromArcade) screenActions.addEventListener('click', initAudio, { once: true });
+      else initAudio();
       game.state = 'story';
       showScreen({
         kicker: 'SUPER NAN BROS',
@@ -1455,6 +1456,7 @@
       completeLevel
     };
 
+    if (new URLSearchParams(location.search).get('lang') === 'th') selectLanguage('th', true);
     requestAnimationFrame(frame);
   })();
   </script>
