@@ -391,6 +391,8 @@ export function scenery(scene) {
         u = x + sin(a) * 6,
         v = z - cos(a) * 6
       if ((id === 5 || id === 4 || id === 2) && i > 0 && i < 8) continue
+      // The trail from Cinder Hollow enters Parrot Court from the north.
+      if (id === 1 && i === 4) continue
       const h = 3.5 + Math.cos(i * 1.57 + id) * 1.6
       b.shape(1, stone, u, y + h / 2, v, 0.67, h, 0.67)
       b.shape(1, edge, u, y + h, v, 0.62, 0.25, 0.62)
