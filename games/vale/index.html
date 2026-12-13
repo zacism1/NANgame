@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#081f20" />
+    <link rel="icon" href="data:," />
+    <title>Embervale · NAN Arcade</title>
+    <link rel="preload" href="./assets/vale.webp" as="image" />
+    <script type="module" crossorigin src="./assets/index-iomxePhE.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BoBBnDo-.css">
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <section id="title">
+      <a class="back" href="../../"><i data-lucide="arrow-left"></i> NAN Arcade</a>
+      <div class="intro">
+        <div class="crest"><span></span><i data-lucide="flame"></i><span></span></div>
+        <div class="eyebrow">The adventures of Zac</div>
+        <h1>Embervale</h1>
+        <div class="sub">The Council of Nans</div>
+        <div class="menu">
+          <button class="gold" id="play">Enter the vale</button>
+          <button class="plain" id="help"><i data-lucide="book-open"></i> How to play</button>
+        </div>
+      </div>
+      <button class="icon audio" aria-label="Toggle sound"></button>
+      <div id="embers"></div>
+    </section>
+    <section id="hud" hidden>
+      <div id="profile">
+        <div class="face"><img src="./assets/zac.webp" alt="Zac" /><small id="level">1</small></div>
+        <div class="stats">
+          <strong>Zac</strong>
+          <span class="funds"><i data-lucide="coins"></i> <span id="gold">0</span></span>
+          <div class="bar"><div id="energy"></div></div>
+          <div class="bar xp"><div id="xp"></div></div>
+        </div>
+      </div>
+      <button id="pause" aria-label="Pause" class="icon"><i data-lucide="pause"></i></button>
+      <button id="mini" aria-label="World map"><canvas width="232" height="232"></canvas><b>N</b></button>
+      <div id="markers"></div>
+      <button id="objective"><span id="arrow">➤</span> <span id="aim"></span></button>
+      <div id="location"></div>
+      <div id="toast" role="status"></div>
+      <div id="stick"><div></div></div>
+      <div id="actions">
+        <button class="icon" id="journal" aria-label="Journal">
+          <i data-lucide="book-open"></i><kbd>J</kbd>
+        </button>
+        <button class="icon" id="map" aria-label="Map"><i data-lucide="map"></i><kbd>M</kbd></button>
+        <button class="icon" id="run" aria-label="Sprint">
+          <i data-lucide="footprints"></i><kbd>⇧</kbd>
+        </button>
+        <button id="use"><i data-lucide="hand"></i><span id="verb">Interact</span><kbd>E</kbd></button>
+      </div>
+      <div class="tips">WASD to move &nbsp; • &nbsp; Drag to look</div>
+    </section>
+    <div id="overlay" hidden>
+      <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section>
+    </div>
+  </body>
+</html>

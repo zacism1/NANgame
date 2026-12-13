@@ -215,3 +215,21 @@
     margin-right: auto;
   }
 }
+.game-card.vale {
+  grid-column: 1 / -1;
+  min-height: 238px;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(22px, 4vw, 46px);
+  border-color: #ac945b;
+  background: linear-gradient(90deg, #021818 0%, #051819bb 34%, transparent 75%), url("../games/vale/assets/vale.webp") center 52% / cover;
+}
+.vale .game-card-title {font: bold clamp(32px,5vw,54px) Georgia,serif; color: #ffe29e;}
+.vale .game-card-desc {color:#fff5df; max-width: 370px; width: 52%; font-size: 15px;flex:0 0 auto;}
+.vale .game-card-footer {gap:20px;}
+.vale .game-card-cta {color:#ffe29e}
+.vale .game-badge {background:#fcd575;color:#251802;border-color:#ffe29e}
+@media(max-width:600px){
+  .game-card.vale {background-position:68% center; background-image:linear-gradient(90deg,#021818ee, #0218189c 58%,transparent),url("../games/vale/assets/vale.webp")}
+  .vale .game-card-desc {width: 70%; font-size:14px;}
+}

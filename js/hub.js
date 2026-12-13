@@ -1,5 +1,12 @@
 const GAMES = [
   {
+    id: "vale",
+    title: "Embervale",
+    description: "Join Zac on a 3D jungle adventure. Win five seals, befriend wildlife and challenge Nan to chess for gold.",
+    path: "games/vale/",
+    status: "playable",
+  },
+  {
     id: "tower-defense",
     title: "Stop Nan TD",
     description: "Place towers and stop Nan from raiding the base. Survive 5 waves across 3 levels.",
@@ -32,11 +39,11 @@ function renderGameCards() {
   grid.innerHTML = GAMES.map((game) => {
     const playable = game.status === "playable";
     const tag = document.createElement("a");
-    tag.className = `game-card ${playable ? "playable" : "coming-soon"}`;
+    tag.className = `game-card ${game.id} ${playable ? "playable" : "coming-soon"}`;
     if (playable) tag.href = game.path;
 
     tag.innerHTML = `
-      <img class="game-card-icon" src="${game.icon}" alt="${game.title}" />
+      ${game.icon ? `<img class="game-card-icon" src="${game.icon}" alt="${game.title}" />` : ""}
       <h2 class="game-card-title">${game.title}</h2>
       <p class="game-card-desc">${game.description}</p>
       <div class="game-card-footer">

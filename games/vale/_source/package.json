@@ -1,0 +1,22 @@
+{
+  "name": "nan-embervale",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base ./",
+    "test": "node tests/test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "chess.js": "1.4.0",
+    "@fontsource/cinzel": "^5.2.0",
+    "@fontsource/alegreya-sans": "^5.2.0",
+    "lucide": "^1.91.0"
+  },
+  "devDependencies": {
+    "vite": "6.4.6",
+    "playwright": "1.66.0",
+    "prettier": "^3.10.2"
+  }
+}

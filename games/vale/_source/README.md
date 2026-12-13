@@ -1,0 +1,23 @@
+# Embervale
+
+A single-player WebGL 2 adventure for the [NAN Arcade](https://zacism1.github.io/NANgame/). [Play Embervale](https://zacism1.github.io/NANgame/games/vale/).
+
+## Playing
+
+Move with WASD or the left thumbstick. Turn with the arrow keys or drag the camera. Scroll to zoom. Hold Shift or the footprint button to sprint. Walk up to Warden Nan and press E, use the action button or tap her name. M opens the map and J opens the journal. Press Escape to close a window or pause the game.
+
+Win a seal from each of the five keepers and take all five to the Elder at the Temple of Dawn. Gold diamonds mark 14 optional vaults with randomized trials. Find jade shards and befriend animals for extra gold. Merchant Nan sells trail boots. Return to any discovered camp from the map. Use Return to camp in the pause menu if you get stuck.
+
+Chess Nan sits at a table beside each campfire. Play White for 60 gold on a win or 5 on a draw. The opponent searches one move and the possible replies, with randomized errors to approximate beginner play. The ~800 Elo label is an uncalibrated difficulty target. Leave a game and continue at any table. Saved positions use the full move history so repetition, castling and en passant still work after a reload.
+
+Progress and chess moves are stored in localStorage on this browser. A trial in progress restarts when you leave it. Start over in the pause menu clears this game's progress after confirmation.
+
+## Development
+
+From this directory run `npm ci` and `npm run dev`. Run `npm run build` to generate a static site with relative URLs. Three.js loads on entering the world. Geometry is generated locally in batches with distance culling. Touch devices skip dynamic shadow maps and the renderer can lower resolution on slower devices.
+
+Install Google Chrome and run `npx playwright install webkit` once. Run `npm test` after building to exercise the production output in WebKit and Chrome. The tests use fresh browser profiles and staged saves to reach encounters. Run `node tests/look.mjs title '#play' @4000 camp` for screenshots. Set WEBKIT=1 for touch mode or URL to use a hosted build.
+
+The Pages branch serves the parent directory. Copy dist contents to its parent, remove stale hashed bundles there and commit the source and web build together. Do not publish node_modules or test-output. Keep the site paths relative for subdirectory hosting.
+
+See ART.md for menu artwork and public/THIRD-PARTY-NOTICES.txt for dependencies.
