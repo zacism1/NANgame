@@ -1,3 +1,4 @@
+import { recordWin, trophy, prizeLine } from './festival.js'
 import { text } from './language.js'
 import { Chess } from './chess.js'
 
@@ -239,6 +240,7 @@ export function chess(s, ui) {
     selected = '',
     moves = [],
     worker,
+    victory,
     over = false,
     promo = null
   for (const m of s.moves) game.move(m)
@@ -266,9 +268,7 @@ export function chess(s, ui) {
       over = true
       s.moves = []
       if (game.isCheckmate() && game.turn() === 'b') {
-        s.gold += 60
-        s.xp += 80
-        s.wins++
+        victory = recordWin(s, 'chess')
       } else if (game.isDraw()) {
         s.gold += 5
         s.xp += 10
@@ -321,18 +321,22 @@ export function chess(s, ui) {
       .join('')
     const msg = over
       ? game.isDraw()
-        ? text('Draw · +5 gold', 'เสมอ · +5 ทอง')
+        ? text('Draw · +5 gold · +10 XP', 'เสมอ · +5 ทอง · +10 XP')
         : game.turn() === 'w'
           ? text('Checkmate. Nan wins.', 'รุกจน แนนชนะ')
-          : text('Checkmate! +60 gold', 'รุกจน! คุณชนะ · +60 ทอง')
+          : text('Checkmate! ', 'รุกจน! คุณชนะ · ') + prizeLine(victory.gold, victory.xp)
       : (game.turn() === 'w'
           ? text('Your move · White', 'ตาคุณเดิน · ฝ่ายขาว')
           : text('Nan is thinking…', 'แนนกำลังคิด…')) + (game.inCheck() ? text(' · Check', ' · รุก') : '')
     show(
       'Chess Nan',
       text(
-        '<div class="note">Beginner · ~800 Elo · Win 60 gold</div><div id="board">',
-        '<div class="note">มือใหม่ · ประมาณ 800 Elo · ชนะรับ 60 ทอง</div><div id="board">',
+        '<div class="note">~800 Elo · Win 60 gold + 80 XP' +
+          (s.wins ? '' : '<br>First win · +25% Island Games') +
+          '</div><div id="board">',
+        '<div class="note">ประมาณ 800 Elo · ชนะรับ 60 ทอง + 80 XP' +
+          (s.wins ? '' : '<br>ชนะครั้งแรก · +25% เกมชาวเกาะ') +
+          '</div><div id="board">',
       ) +
         board +
         '</div><b>' +
@@ -357,21 +361,33 @@ export function chess(s, ui) {
               .join('') +
             '</div>'
           : over
-            ? btn('Play again', 'again')
+            ? '<div>' + (victory ? trophy(victory, ui) : '') + btn('Play again', 'again') + '</div>'
             : '<div class="stack">' + btn('Leave & save', 'close') + btn('Resign', 'resign') + '</div>'),
       {
         square: (i) => select('abcdefgh'[i % 8] + (8 - Math.floor(i / 8))),
         promote: (i) => apply(promo[i].lan),
+        festival: ui.festival,
         again: () => chess(s, ui),
         resign: () =>
-          show('Resign this game?', btn('Keep playing', 'keep') + btn('Resign', 'yes'), {
-            keep: () => chess(s, ui),
-            yes: () => {
-              s.moves = []
-              save()
-              ui.close()
+          show(
+            'Resign this game?',
+            '<p>' +
+              text(
+                'This clears the current board and gives no points. Your earlier wins are safe.',
+                'ล้างกระดานนี้โดยไม่ได้แต้ม ชัยชนะที่ผ่านมายังคงอยู่',
+              ) +
+              '</p>' +
+              btn('Keep playing', 'keep') +
+              btn(text('Resign & restart', 'ยอมแพ้แล้วเริ่มใหม่'), 'yes'),
+            {
+              keep: () => chess(s, ui),
+              yes: () => {
+                s.moves = []
+                save()
+                chess(s, ui)
+              },
             },
-          }),
+          ),
       },
       'chess',
     )

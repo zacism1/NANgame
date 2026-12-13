@@ -31,7 +31,16 @@ export const sites = [
   [-322, -294, 'Cloud Market', 'dice', 'wind'],
   [312, -297, 'Moon Archive', 'mosaic', 'crown'],
 ].map(([x, z, name, game, perk], id) => ({ x, z, name, game, perk, id, letter: 'ABCDEF'[id] }))
-export const places = [...camps, ...sites]
+export const cove = { x: 80, z: 97, name: 'Coral Cove', letter: '★', id: 'cove' }
+export const beachTables = [
+  { id: 'sand', name: 'Tic-tac-toe', x: 73, z: 94 },
+  { id: 'twenty', name: 'Lagoon 21', x: 80, z: 94 },
+  { id: 'pairs', name: 'Reef Pairs', x: 87, z: 94 },
+]
+export const places = [...camps, ...sites, cove]
+// Distance in metres from the elliptical lagoon shoreline.
+export const shore = (x, z) => Math.sqrt(((x - 93) * 0.7) ** 2 + (z - 60) ** 2) - 25
+edges.push([7, 12])
 edges.push([0, 6], [0, 7], [7, 8], [7, 9], [2, 8], [1, 9], [3, 10], [4, 11], [9, 10], [8, 11], [10, 11])
 export const size = 440
 export const river = (x) => -79 + 18 * sin(x * 0.035) + 8 * sin(x * 0.076)
@@ -47,6 +56,12 @@ export function heights(x, z) {
     5 * sin(x * 0.034) * cos(z * 0.044) + 1.6 * cos(x * 0.082 + z * 0.03) + 1.2 * sin(z * 0.09)
   const h =
     3.5 + clamp((d - 15) / 28, 0, 1) * hills * 0.57 + max(0, max(abs(x), abs(z)) - (size - 38)) * 0.29
+  if (x > 33 && x < 153 && z > 18 && z < 120) {
+    const beach = shore(x, z)
+    const sand = clamp(beach * 0.23, -1.2, 1.35)
+    const fade = clamp(Math.min(beach - 7, Math.hypot(x - cove.x, z - cove.z) - 12) / 9, 0, 1)
+    if (fade < 1) return sand + (max(0.85, h) - sand) * fade
+  }
   return max(
     -1.2,
     min(max(0.85, h), (riverDist - 7) * 0.46, min(12, bridge * 0.38 + 1.9) + max(0, riverDist - 27)),
@@ -63,6 +78,7 @@ export const routes = edges.map(([i, j]) => {
     b = places[j]
   return { a, b, len: near(a, b) }
 })
+routes.push({ a: { x: 0, z: 97 }, b: cove, len: 80 })
 export function trail(x, z) {
   let d = 250000
   for (const { a, b, len } of routes) {

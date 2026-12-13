@@ -53,6 +53,12 @@ export function surfaces(tex, props) {
  vec3 jungle=pow(grass,vec3(1.65))*vec3(.89,1.,.78)*(.5+diffuseColor.g*1.75);
  vec3 dust=pow(soil,vec3(1.8))*vec3(1.36,1.55,1.64);
  diffuseColor.rgb=mix(jungle,dust,path) * (.93+.11*lightPatch);
+ vec2 coast=worldPt.xz-vec2(93.,60.);
+ float bank=length(coast*vec2(.7,1.))-25.;
+ float beach=1.-smoothstep(7.,14.,min(bank,length(worldPt.xz-vec2(80.,97.))-8.)+soil.g*2.);
+ vec3 sand=vec3(1.,.73,.38)*(.52+.57*soil.r+.045*lightPatch);
+ sand*=mix(vec3(.57,.69,.69),vec3(1.),smoothstep(.1,1.,worldPt.y));
+ diffuseColor.rgb=mix(diffuseColor.rgb,sand,beach);
  diffuseColor.rgb*=mix(vec3(.42,.61,.55),vec3(1.),smoothstep(-.3,1.1,worldPt.y));
  `,
   )
@@ -82,6 +88,12 @@ export function surfaces(tex, props) {
  normal=normalize(normal+mat3(viewMatrix)*vec3(.09*a,0.,.13*b));
  float sheen=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
  diffuseColor.rgb=mix(vec3(.012,.19,.22),vec3(.45,.86,.79),sheen)+.032*(a+b)+.38*smoothstep(1.92,2.,a+b);
+ float depth=25.-length((pos-vec2(93.,60.))*vec2(.7,1.));
+ if(depth>-.4){
+  float line=depth+.18*a+.1*b+.38*sin(seconds*1.75+pos.x*.5);
+  float wave=1.-smoothstep(.05,.44,abs(line-1.4-.65*sin(seconds*1.5)));
+  diffuseColor.rgb+=vec3(0.,.45,.52)*(1.-smoothstep(0.,22.,depth))+.76*(1.-smoothstep(.1,.7,line))+.43*wave;
+ }
  `,
       )
   }

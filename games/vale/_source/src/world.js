@@ -5,6 +5,7 @@ import { character, mesh, glow, group, oval } from './models.js'
 import { scenery } from './scenery.js'
 import { animal, explorer } from './creatures.js'
 import {
+  beachTables,
   vaults,
   sites,
   size,
@@ -71,7 +72,7 @@ export function world(canvas, s) {
   light.shadow.normalBias = 0.025
   light.shadow.bias = -0.00033
   scene.add(light, light.target, new T.HemisphereLight(0xfff6ed, 0x8ea1b5, 1.58))
-  const { stream, blocks, terrain, sea, time } = scenery(scene)
+  const { stream, blocks, terrain, sea, time, crab } = scenery(scene)
   const hero = explorer(),
     actors = [],
     fires = [],
@@ -136,7 +137,7 @@ export function world(canvas, s) {
         kind,
         name,
         height: seat ? 2.56 : 2.8,
-        range: kind === 'chess' ? 4.4 : 3.7,
+        range: kind === 'chess' || kind === 'beach' ? 4.4 : 3.7,
       })
   }
   const flame = new T.PlaneGeometry(2.05, 2.22),
@@ -173,6 +174,7 @@ export function world(canvas, s) {
     f.add(sprite)
     fires.push(f)
   }
+  beachTables.forEach((table, i) => npc(table, i + 1, 0, -0.85, 0, i !== 0, 'beach', table.name))
   const crystal = new T.OctahedronGeometry(1)
   const beacon = mesh(scene, crystal, glow(0x37ffef), 0, 24, -238)
   beacon.scale.set(3.2, 6, 3.2)
@@ -186,6 +188,7 @@ export function world(canvas, s) {
       x = [-5.5, 7, 3.8][i]
       z = [94.3, 96, 86][i]
     }
+    if (beachTables.some((c) => near(c, { x, z }) < 7)) continue
     if (heights(x, z) < 0.4 || (i < 72 && z < -252)) continue
     const type = i % 3,
       model = animal(type),
@@ -215,6 +218,7 @@ export function world(canvas, s) {
     const x = (gemRng() - 0.5) * (i < 96 ? 476 : 825),
       z = (gemRng() - 0.5) * (i < 96 ? 470 : 825)
     if (i >= 96 && abs(x) < 235 && abs(z) < 235) continue
+    if (beachTables.some((c) => near(c, { x, z }) < 5)) continue
     if (floor(x, z) < 0 || blocks.some((b) => near(b, { x, z }) < b.r + 1)) continue
     const ob = mesh(scene, crystal, glow(0x51ffea), x, floor(x, z) + 1, z)
     ob.scale.set(0.35, 0.68, 0.35)
@@ -299,6 +303,7 @@ export function world(canvas, s) {
   function update(dt, motion) {
     t += dt
     time.value = t
+    crab(t, s)
     const obstacles = stream(s)
     frames++
     elapsed += dt

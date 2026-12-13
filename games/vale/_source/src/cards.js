@@ -1,3 +1,4 @@
+import { festivalScore, festivalTitle } from './festival.js'
 import { sites, camps } from './land.js'
 import { text } from './language.js'
 
@@ -54,7 +55,7 @@ export function unlockBanner(s, ui, replay) {
 }
 
 const thaiFont = '"Thonburi","Leelawadee UI","Noto Sans Thai",system-ui,sans-serif'
-function paint(canvas, art, crest, percent, thai, player) {
+function paint(canvas, art, crest, percent, thai, player, festival) {
   const ctx = canvas.getContext('2d')
   const w = canvas.width,
     h = canvas.height,
@@ -126,7 +127,7 @@ function paint(canvas, art, crest, percent, thai, player) {
   line('EMBERVALE', '800 91px Cinzel,serif', 233, gold(233, 78))
   line(percent + '%', '800 206px Cinzel,serif', 418, gold(418, 175))
   line(
-    thai ? 'สำเร็จแล้ว' : 'COMPLETE',
+    festival ? (thai ? 'เกมชาวเกาะ' : 'ISLAND GAMES') : thai ? 'สำเร็จแล้ว' : 'COMPLETE',
     thai ? '700 66px ' + thaiFont : '800 62px Cinzel,serif',
     544,
     '#fff1be',
@@ -154,7 +155,8 @@ function paint(canvas, art, crest, percent, thai, player) {
   const rank = thai
     ? ['นักสำรวจ', 'นักผจญภัย', 'ผู้พิทักษ์ป่า', 'ผู้พิทักษ์หุบเขา']
     : ['Explorer', 'Adventurer', 'Forest guardian', 'Keeper of the Vale']
-  const caption = player || rank[milestones.indexOf(percent)]
+  const caption =
+    player || (festival ? (thai ? 'สำเร็จแล้ว' : 'Complete') : rank[milestones.indexOf(percent)])
   const useThai = /[ก-๛]/.test(caption)
   line(
     caption,
@@ -166,13 +168,13 @@ function paint(canvas, art, crest, percent, thai, player) {
   line('N A N   A R C A D E', '700 30px Cinzel,serif', 788, '#ffdd8e')
 }
 
-export function openCards(s, ui, percent) {
-  const { unlocked } = progress(s)
+export function openCards(s, ui, percent, festival = false) {
+  const unlocked = festival ? milestones.filter((m) => m <= festivalScore(s)) : progress(s).unlocked
   if (!unlocked.includes(percent)) return
   let thai = document.documentElement.lang === 'th'
   const { btn, icon } = ui
   ui.show(
-    text('Milestone cards', 'การ์ดความสำเร็จ'),
+    festival ? festivalTitle() : text('Milestone cards', 'การ์ดความสำเร็จ'),
     '<div class="card-levels">' +
       unlocked.map((m) => btn(m + '%', 'level', m, 'card-tab')).join('') +
       '</div>' +
@@ -249,10 +251,11 @@ export function openCards(s, ui, percent) {
     description =
       (player ? player + ' · ' : '') +
       'Embervale · ' +
+      (festival ? (thai ? 'เกมชาวเกาะ · ' : 'Island Games · ') : '') +
       (thai ? 'สำเร็จแล้ว ' + percent + '%' : percent + '% complete')
     canvas.setAttribute('aria-label', description)
     canvas.lang = thai ? 'th' : 'en'
-    paint(canvas, art, crest, percent, thai, player)
+    paint(canvas, art, crest, percent, thai, player, festival)
     // Encode ahead of the button tap so the native share keeps user activation.
     canvas.toBlob((result) => {
       if (id !== version) return
@@ -264,9 +267,13 @@ export function openCards(s, ui, percent) {
         return
       }
       blob = result
-      file = new File([blob], 'Embervale-' + percent + '-' + (thai ? 'th' : 'en') + '.png', {
-        type: 'image/png',
-      })
+      file = new File(
+        [blob],
+        (festival ? 'Embervale-Games-' : 'Embervale-') + percent + '-' + (thai ? 'th' : 'en') + '.png',
+        {
+          type: 'image/png',
+        },
+      )
       shareButton.hidden = !(navigator.share && navigator.canShare?.({ files: [file] }))
       for (const b of actions.children) b.disabled = false
       status.textContent = shareButton.hidden

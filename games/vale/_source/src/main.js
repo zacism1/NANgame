@@ -1,3 +1,5 @@
+import { gamesJournal } from './festival.js'
+import { beachGame } from './beach.js'
 import { journalCards, openCards, unlockBanner } from './cards.js'
 import { games, title as gameTitle, prize } from './expeditions.js'
 import { initLanguage, tr, text } from './language.js'
@@ -34,6 +36,7 @@ import {
 import { preload } from './assets.js'
 import {
   sites,
+  cove,
   places,
   vaults,
   camps,
@@ -100,6 +103,8 @@ const blank = () => ({
   pets: [],
   moves: [],
   wins: 0,
+  beachWins: {},
+  foundCove: false,
   boots: false,
   relics: [],
   site: null,
@@ -226,6 +231,7 @@ $('#panel').onclick = (e) => {
 const btn = (text, act, i = 0, cls = 'choice') =>
   '<button class="' + cls + '" data-act="' + act + '" data-index="' + i + '">' + tr(text) + '</button>'
 const ui = {
+  festival: (percent) => openCards(s, ui, percent, true),
   show,
   close,
   btn,
@@ -328,6 +334,7 @@ function journal() {
   show(
     'Zac’s journal',
     journalCards(s, ui) +
+      gamesJournal(s, ui) +
       '<p>' +
       (s.won
         ? text('The temple is lit. You are Keeper of the Vale.', 'วิหารสว่างไสวแล้ว คุณคือผู้พิทักษ์หุบเขา')
@@ -377,7 +384,7 @@ function journal() {
         )
         .join('') +
       btn('Open map', 'map'),
-    { map: mapView, cards },
+    { map: mapView, cards, festival: ui.festival, cove: showCove },
   )
 }
 function baseMap() {
@@ -395,8 +402,20 @@ function baseMap() {
   ctx.lineWidth = 14
   ctx.strokeStyle = '#38b4bb'
   ctx.stroke()
+  ctx.beginPath()
+  ctx.ellipse(93, 60, 25 / 0.7, 25, 0, 0, tau)
+  ctx.fillStyle = '#32c8cc'
+  ctx.lineWidth = 6
+  ctx.strokeStyle = '#edc682'
+  ctx.stroke()
+  ctx.fill()
   ctx.fillStyle = '#d9aa65'
   for (let x of crossings) ctx.fillRect(x - 3, river(x) - 22, 6, 44)
+}
+const destination = () => (s.site === cove.id ? cove : sites[s.site] || camps[s.goal])
+function showCove() {
+  s.site = cove.id
+  mapView()
 }
 function drawMap(canvas, mini) {
   const w = canvas.width,
@@ -419,15 +438,17 @@ function drawMap(canvas, mini) {
   }
   for (const c of places) {
     ctx.fillStyle =
-      c === (sites[s.site] || camps[s.goal])
+      c === destination()
         ? '#ffcf4c'
-        : c.game
-          ? s.relics.includes(c.perk)
-            ? '#57f6cd'
-            : '#edc4ff'
-          : s.visited.includes(c.id)
-            ? '#57f6cd'
-            : '#ffefbb'
+        : c === cove
+          ? '#ff9974'
+          : c.game
+            ? s.relics.includes(c.perk)
+              ? '#57f6cd'
+              : '#edc4ff'
+            : s.visited.includes(c.id)
+              ? '#57f6cd'
+              : '#ffefbb'
     ctx.strokeStyle = '#261f0a'
     ctx.lineWidth = mini ? 1 : 2
     ctx.beginPath()
@@ -487,8 +508,9 @@ function travel(i, expedition = false) {
 }
 function mapView() {
   const site = sites[s.site],
-    target = site || camps[s.goal],
-    unlocked = site ? s.relics.includes(site.perk) : s.visited.includes(s.goal)
+    target = destination(),
+    beach = target === cove,
+    unlocked = beach ? s.foundCove : site ? s.relics.includes(site.perk) : s.visited.includes(s.goal)
   function track(i) {
     if (site) s.site = i
     else s.goal = i
@@ -497,39 +519,62 @@ function mapView() {
   show(
     'Embervale',
     '<canvas id="atlas" width="688" height="688"></canvas><div class="stack">' +
-      (site ? sites : camps)
-        .map((c) =>
-          btn(
-            (c.letter || c.id + 1) +
-              ' · ' +
-              tr(c.name) +
-              (c.game && s.relics.includes(c.perk) ? ' ✓' : ''),
-            'track',
-            c.id,
-            c === target ? 'choice tracked' : 'choice',
-          ),
-        )
-        .join('') +
+      (beach
+        ? '<b class="bay-title">' +
+          tr(cove.name) +
+          '</b><span class="bay-title">' +
+          text('Tic-tac-toe · Lagoon 21 · Reef Pairs', 'โอเอกซ์ · ไพ่ 21 ริมอ่าว · จับคู่ไพ่ปะการัง') +
+          '</span>'
+        : (site ? sites : camps)
+            .map((c) =>
+              btn(
+                (c.letter || c.id + 1) +
+                  ' · ' +
+                  tr(c.name) +
+                  (c.game && s.relics.includes(c.perk) ? ' ✓' : ''),
+                'track',
+                c.id,
+                c === target ? 'choice tracked' : 'choice',
+              ),
+            )
+            .join('')) +
       '</div><p class="note">' +
       Math.round(near(s, target)) +
       text(' m · ', ' ม. · ') +
-      (site
-        ? gameTitle(site.game) + '<br>' + prize(site.perk)
-        : tr(target.name) +
-          ' · ' +
-          (unlocked
-            ? text('Fire found', 'พบกองไฟแล้ว')
-            : text('Visit to unlock travel', 'ไปที่ค่ายเพื่อปลดล็อกการเดินทางด่วน'))) +
+      (beach
+        ? unlocked
+          ? text('Fast travel unlocked', 'ปลดล็อกการเดินทางด่วนแล้ว')
+          : text(
+              'East of Cinder Hollow · Visit to unlock travel',
+              'ทางตะวันออกของค่ายแรก · ไปที่อ่าวเพื่อปลดล็อกการเดินทางด่วน',
+            )
+        : site
+          ? gameTitle(site.game) + '<br>' + prize(site.perk)
+          : tr(target.name) +
+            ' · ' +
+            (unlocked
+              ? text('Fire found', 'พบกองไฟแล้ว')
+              : text('Visit to unlock travel', 'ไปที่ค่ายเพื่อปลดล็อกการเดินทางด่วน'))) +
       '</p>' +
       btn(
         (unlocked ? text('Travel to ', 'เดินทางไป') : text('Track ', 'นำทางไป')) + tr(target.name),
         unlocked ? 'travel' : 'close',
-        target.id,
+        beach ? 0 : target.id,
         'gold',
       ),
     {
       track,
-      travel: (i) => travel(i, !!site),
+      cove: showCove,
+      travel: (i) => {
+        if (!beach) return travel(i, !!site)
+        if (!s.foundCove) return
+        s.x = cove.x
+        s.z = cove.z
+        s.yaw = 0
+        world.turn(0)
+        lastCamp = -1
+        close()
+      },
       camps: () => {
         s.site = null
         mapView()
@@ -542,8 +587,9 @@ function mapView() {
     'worldmap',
   )
   $('#heading').innerHTML =
-    btn(text('Camps', 'ค่าย'), 'camps', 0, site ? 'tab' : 'tab active') +
-    btn(text('Expeditions', 'การสำรวจ'), 'sites', 0, site ? 'tab active' : 'tab')
+    btn(text('Camps', 'ค่าย'), 'camps', 0, site || beach ? 'tab' : 'tab active') +
+    btn(text('Expeditions', 'การสำรวจ'), 'sites', 0, site ? 'tab active' : 'tab') +
+    btn(text('Cove', 'อ่าว'), 'cove', 0, beach ? 'tab active' : 'tab')
   const canvas = $('#atlas')
   drawMap(canvas, false)
   canvas.onclick = (e) => {
@@ -554,6 +600,7 @@ function mapView() {
       }
     const c = places.reduce((a, b) => (near(p, a) < near(p, b) ? a : b))
     if (near(c, p) > 34) return
+    if (c === cove) return showCove()
     s.site = c.game ? c.id : null
     if (!c.game) s.goal = c.id
     mapView()
@@ -643,6 +690,7 @@ function interact(o = view?.nearby) {
     toast(text('Get closer to ' + o.name + ' to interact.', 'เข้าไปใกล้' + tr(o.name) + 'อีกหน่อย'))
     return
   }
+  if (o.kind === 'beach') return beachGame(o.c.id, s, ui)
   if (o.kind === 'site') return expedition(o)
   if (o.kind === 'vault') {
     if (s.vaults.includes(o.id)) return
@@ -817,6 +865,7 @@ function interact(o = view?.nearby) {
   )
 }
 const badges = {
+  beach: 'crown',
   site: 'crown',
   vault: 'crown',
   chess: 'chess-knight',
@@ -847,11 +896,16 @@ function hud() {
     const jade = active.find((o) => o.kind === 'gem' && near(s, o) <= 7 && !s.gems.includes(o.id))
     if (jade) interact(jade)
   }
-  const goal = sites[s.site] || camps[s.goal]
+  if (!s.foundCove && near(s, cove) < 12) {
+    s.foundCove = true
+    save()
+    toast(text('Coral Cove · Fast travel unlocked', 'อ่าวปะการัง · ปลดล็อกการเดินทางด่วนแล้ว'))
+  }
+  const goal = destination()
   const angle = atan2(goal.x - s.x, s.z - goal.z) + s.yaw - PI / 2
   $('#arrow').style.rotate = angle + 'rad'
   $('#aim').textContent =
-    near(s, goal) < 12 && !goal.game
+    near(s, goal) < 12 && goal.nan
       ? s.won
         ? tr('Keeper of the Vale')
         : tr(goal.nan) + ' · ' + s.seals.length + text('/5 seals', '/5 ตรา')
@@ -863,6 +917,7 @@ function hud() {
   $('#verb').textContent = tr(
     nearby
       ? {
+          beach: text('Play', 'เล่น'),
           site: text('Play', 'เล่น'),
           vault: 'Unlock',
           chess: 'Play chess',
@@ -895,6 +950,7 @@ function hud() {
     if (el.hidden) continue
     el.classList.toggle('selected', o === nearby)
     let [x, y] = p
+    if (o.kind === 'beach') x = clamp(x, 72, innerWidth - 72)
     for (const [a, b] of area) if (Math.abs(a - x) < 125 && Math.abs(b - y) < 35) y = b - 36
     area.push([x, y])
     el.style.left = x + 'px'
@@ -1029,6 +1085,8 @@ on('#play', async () => {
     $('#hud').hidden = false
     close()
     if (!storage) toast('Saving unavailable on this device.')
+    else if (!s.foundCove && s.site === null)
+      toast(text('Map → Cove · Three games on the beach', 'แผนที่ → อ่าว · สามเกมริมหาด'))
     else if (!s.relics.length && s.site === null)
       toast(text('Map → Expeditions · Find six relics', 'แผนที่ → การสำรวจ · ตามหาของวิเศษหกชิ้น'))
     else if (!s.seals.length && s.site === null) toast('Approach Warden Nan by the fire.')

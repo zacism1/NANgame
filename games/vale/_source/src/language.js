@@ -14,6 +14,11 @@ let lang = initialLanguage()
 export const text = (english, thai) => (lang === 'th' ? thai : english)
 
 const words = {
+  'Coral Cove': 'อ่าวปะการัง',
+  'Tic-tac-toe': 'โอเอกซ์',
+  'Lagoon 21': 'ไพ่ 21 ริมอ่าว',
+  'Reef Pairs': 'จับคู่ไพ่ปะการัง',
+  Chess: 'หมากรุกสากล',
   Rootwell: 'บ่อรากไม้',
   'Parrot Court': 'ลานนกแก้ว',
   'Tide Garden': 'สวนคลื่น',

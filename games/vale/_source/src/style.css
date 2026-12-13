@@ -1349,3 +1349,173 @@ html:lang(th) {
     font-size: 14px;
   }
 }
+
+.festival-log {
+  margin-top: 12px;
+}
+.result-row {
+  display: flex;
+  justify-content: space-between;
+}
+.trophy {
+  color: var(--green);
+  font-size: 16px;
+  margin-top: 7px;
+}
+.bay-title {
+  grid-column: span 2;
+  margin: 8px 0;
+}
+.bay-title:first-child {
+  font-size: 23px;
+}
+#panel.worldmap #heading {
+  gap: 4px;
+}
+.worldmap .tab {
+  font-size: clamp(13px, 3.6vw, 19px);
+}
+.sand-grid,
+.reef-grid,
+.felt {
+  margin: 15px auto;
+  border: 3px double var(--line);
+  border-radius: 14px;
+  box-shadow: 0 9px 18px #0005;
+}
+.sand-grid,
+.reef-grid {
+  display: grid;
+  width: min(100%, 334px, 48vh);
+  padding: 13px;
+}
+.sand-grid {
+  grid-template-columns: repeat(3, 1fr);
+  background:
+    radial-gradient(ellipse at 40% 30%, #fff0bd90, #bc6c2359),
+    repeating-radial-gradient(ellipse at top left, #e4ac5a 0, #efc375 3px, #e7ad58 4px);
+}
+.sand-grid button {
+  font:
+    700 clamp(30px, 7vh, 64px) Georgia,
+    serif;
+  aspect-ratio: 1;
+  padding: 0;
+  opacity: 1;
+  text-shadow:
+    0 3px 1px #fff2c9,
+    1px -1px 0 #772c20;
+  color: #bc3422;
+}
+.sand-grid button:nth-child(3n + 2) {
+  border-inline: 4px solid #864716a8;
+}
+.sand-grid button:nth-child(n + 4):nth-child(-n + 6) {
+  border-block: 4px solid #864716a8;
+}
+.sand-grid .O {
+  color: #007681;
+}
+.sand-grid .streak {
+  background: #fff4afab;
+}
+.reef-grid,
+.felt {
+  background: radial-gradient(ellipse, #0e7662, #032d31);
+  padding: 12px;
+}
+.reef-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.reef-grid button {
+  padding: 0;
+  opacity: 1;
+  min-width: 0;
+}
+.reef-grid .found {
+  opacity: 0.64;
+  outline: 2px solid var(--green);
+  border-radius: 6px;
+}
+.paper {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: linear-gradient(130deg, #fffff6, #ffedc8);
+  color: #13283a;
+  font:
+    700 clamp(21px, 4.8vh, 36px) Georgia,
+    serif;
+  width: 100%;
+  aspect-ratio: 0.72;
+  box-shadow: 0 3px 5px #001b1a88;
+  line-height: 1;
+  padding-top: 8px;
+}
+.paper small {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  font-size: 46%;
+}
+.paper.coral {
+  color: #cb3826;
+}
+.paper.reverse {
+  background: repeating-linear-gradient(45deg, #00455a 0px, #116977 5px, #066277 9px);
+  border: 3px double #f1bc68;
+  color: var(--gold);
+  padding: 0;
+}
+.hand > div {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.hand .paper {
+  width: min(15vw, 65px, 10vh);
+}
+.hand + .hand {
+  margin-top: 12px;
+}
+.hand > span {
+  color: #ffecad;
+}
+.beach-game .payout {
+  margin-top: 10px;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #panel.beach-game {
+    display: grid;
+    width: min(96vw, 730px);
+    grid-template-columns: 45% 1fr;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 15px;
+  }
+  .beach-game :is(.sand-grid, .felt, .reef-grid) {
+    grid-area: 1/1/8/2;
+    width: min(100%, 77vh);
+    margin: 0 auto;
+  }
+  .beach-game .paper {
+    font-size: 24px;
+  }
+  .beach-game .hand .paper {
+    width: 13vh;
+  }
+  .beach-game .note {
+    font-size: 14px;
+  }
+  #panel.beach-game .choice,
+  #panel.beach-game .gold {
+    min-height: 34px;
+    padding: 5px;
+    font-size: 15px;
+  }
+}

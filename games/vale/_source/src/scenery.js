@@ -2,6 +2,9 @@ import { surfaces } from './surfaces.js'
 import * as T from 'three'
 import {
   sites,
+  beachTables,
+  cove,
+  shore,
   places,
   vaults,
   size,
@@ -222,6 +225,224 @@ function tent(b, x, y, z, c) {
   b.rod(wood, [x, y + 3, z - 2.25], [x, y + 3, z + 2.25], 0.1)
   b.shape(0, 0x643729, x, y + 0.06, z, 3.7, 0.13, 3.8)
 }
+function coralCove(scene, solid) {
+  const b = new Batch(),
+    sand = 0xe9b961,
+    red = 0xf6492a,
+    blue = 0x08a4a3,
+    ivory = 0xffedbc
+  const seed = random(334)
+  // Keep the east-west footpath clear behind the player.
+  for (const [x, z, h] of [
+    [65, 92, 8],
+    [69, 88, 8],
+    [76, 89, 10],
+    [94, 87, 11],
+    [91, 91, 7],
+    [97, 95, 12],
+    [61, 103, 9],
+    [100, 102, 10],
+    [110, 89, 11],
+    [118, 85, 9],
+    [57, 72, 10],
+  ]) {
+    const y = heights(x, z)
+    tree(b, x, y, z, h, true)
+    solid(x, z, 0.52)
+    for (let i = 0; i < 13; i++) {
+      const u = x + 2.4 * cos(i * 2.4) * seed(),
+        v = z + 2.4 * sin(i * 2.4) * seed()
+      plant(b, u, heights(u, v), v, 0.5 + seed() * 0.97)
+    }
+  }
+  for (const { id, x, z } of beachTables) {
+    const y = heights(x, z),
+      color = id === 'twenty' ? red : blue
+    if (id === 'sand') {
+      for (const offset of [-0.39, 0.39]) {
+        for (let i = 0; i < 2; i++) {
+          b.shape(0, i ? sand : 0x905637, x + offset + i * 0.05, y + 0.023, z + 1.03, 0.048, 0.026, 2.4)
+          b.shape(0, i ? sand : 0x905637, x, y + 0.022, z + 1.03 + offset + i * 0.05, 2.4, 0.026, 0.048)
+        }
+      }
+      for (const [dx, dz] of [
+        [-0.78, -0.78],
+        [0.78, 0],
+      ])
+        for (const a of [-0.78, 0.78])
+          b.shape(0, red, x + dx, y + 0.05, z + 1.03 + dz, 0.08, 0.075, 0.67, a)
+      for (const [dx, dz] of [
+        [0, 0],
+        [-0.78, 0.78],
+      ])
+        for (let i = 0; i < 13; i++)
+          b.shape(
+            2,
+            blue,
+            x + dx + 0.24 * cos((i * tau) / 13),
+            y + 0.056,
+            z + 1.03 + dz + 0.24 * sin((i * tau) / 13),
+            0.076,
+            0.07,
+            0.075,
+          )
+    } else {
+      for (const a of [-1, 1])
+        for (const d of [-1, 1]) b.shape(1, wood, x + a * 0.8, y + 0.39, z + d * 0.47, 0.11, 0.83, 0.11)
+      for (let i = -3; i <= 3; i++)
+        b.shape(0, i % 2 ? 0xb96c38 : 0xcd8c46, x + i * 0.314, y + 0.84, z, 0.305, 0.14, 1.42)
+      b.shape(0, edge, x, y + 0.92, z, 1.88, 0.025, 1.23)
+      b.shape(0, 0x096457, x, y + 0.94, z, 1.82, 0.02, 1.17)
+      for (let i = 0; i < 8; i++) {
+        const u = x + ((i % 4) - 1.5) * 0.36,
+          v = z + (i < 4 ? -0.22 : 0.22)
+        b.shape(0, ivory, u, y + 0.957, v, 0.233, 0.015, 0.335)
+        b.shape(
+          0,
+          id === 'pairs' ? blue : i % 2 ? red : 0x1c1618,
+          u,
+          y + 0.968,
+          v,
+          id === 'pairs' ? 0.2 : 0.094,
+          0.01,
+          id === 'pairs' ? 0.31 : 0.094,
+          id === 'pairs' ? 0 : 0.785,
+        )
+      }
+      b.shape(1, wood, x, y + 0.31, z - 0.85, 0.45, 0.62, 0.45)
+      solid(x, z, 1)
+      for (const sign of [-1, 1]) {
+        const u = x + sign * 2.18
+        b.rod(wood, [u, y - 0.1, z - 1.52], [u, y + 3.46, z - 1.52], 0.1)
+        solid(u, z - 1.52, 0.12)
+        for (const k of [1.1, 2.6, 2.76, 3.28]) b.shape(1, edge, u, y + k, z - 1.52, 0.137, 0.08, 0.137)
+        b.rod(wood, [u, y + 3.24, z - 1.52], [u, y + 3.24, z + 0.65], 0.065)
+      }
+      for (let i = 0; i < 10; i++) {
+        const u = x - 2.5 + i * 0.5,
+          c = i % 2 ? ivory : color
+        const a = [u, y + 3.68, z - 1.63],
+          d = [u + 0.5, y + 3.68, z - 1.63],
+          l = [u, y + 3.18, z + 0.78],
+          r = [u + 0.5, y + 3.18, z + 0.78]
+        b.tri(a, d, l, c)
+        b.tri(l, d, r, c)
+        b.tri(l, r, [u + 0.25, y + 2.87, z + 0.79], c)
+      }
+    }
+  }
+  for (const [x, z, h] of [
+    [68, 51, 11],
+    [71, 48, 7],
+    [106, 39, 14],
+    [112, 43, 10],
+    [116, 47, 6],
+    [99, 39, 6],
+    [73, 66, 1.5],
+    [75, 65, 1],
+  ]) {
+    b.shape(2, 0x756157, x, 0, z, 3.2, h, 3.7)
+    b.shape(2, 0x529c35, x, 0.85 * h, z, 2.95, h * 0.22, 3.25)
+    if (h > 5) tree(b, x, h, z, 6, true)
+    solid(x, z, 2.9)
+  }
+  const x = 93,
+    z = 64
+  b.shape(2, wood, x, 0.25, z, 3.7, 0.68, 1)
+  b.rod(wood, [x, 0, z], [x, 7.5, z], 0.096)
+  b.tri([x + 0.1, 7, z], [x + 0.1, 1.12, z], [x + 3.5, 1.12, z], ivory)
+  b.tri([x - 0.14, 6.4, z], [x - 0.14, 1.22, z], [x - 2.9, 1.22, z], red)
+  b.tri([x, 7.52, z], [x, 6.82, z], [x - 1.7, 7.2, z], blue)
+  for (let j = -2; j <= 2; j++) solid(x + 1.16 * j, z, 0.84)
+  // Hibiscus, ferns and shell clusters around the edges of the court.
+  for (const [x, z] of [
+    [70.4, 94],
+    [76, 94],
+    [83.5, 93],
+    [90, 94],
+    [69, 98],
+    [91, 98],
+    [65, 99],
+    [96, 100],
+  ]) {
+    for (let k = 0; k < 7; k++) {
+      const u = x + seed() * 1.7 - 0.85,
+        v = z + seed() * 1.45 - 0.72,
+        h = 0.3 + seed() * 0.8,
+        y = heights(u, v)
+      plant(b, u, y, v, h)
+      if (k % 2 === 0) {
+        for (let i = 0; i < 6; i++)
+          leaf(b, u, y + h * 0.88, v, (i * tau) / 6, 0.3, 0.13, 0.4, 0.26, k % 4 ? 0xff3854 : 0xff8817, 3)
+        b.shape(2, 0xffdc37, u, y + h * 0.88 + 0.14, v, 0.096, 0.12, 0.095)
+      }
+    }
+  }
+  for (let k = 0; k < 175; k++) {
+    const x = 62 + seed() * 43,
+      z = 83 + seed() * 21,
+      y = heights(x, z)
+    if (y < 0.1 || abs(z - 97) < 1 || beachTables.some((c) => near(c, { x, z }) < 2.5)) continue
+    if (k % 11 === 0)
+      for (let i = 0; i < 5; i++) {
+        const a = (i * tau) / 5
+        b.shape(2, 0xfa6632, x + 0.115 * sin(a), y + 0.047, z + 0.115 * cos(a), 0.076, 0.056, 0.17, a)
+      }
+    else
+      b.shape(
+        2,
+        k % 3 ? ivory : 0xd79158,
+        x,
+        y + 0.018,
+        z,
+        0.046 + seed() * 0.079,
+        0.047,
+        0.082,
+        seed() * PI,
+      )
+  }
+  b.finish(scene)
+}
+
+function shoreCrab(scene) {
+  const shell = new Batch()
+  shell.shape(2, 0xea4020, 0, 0.17, 0, 0.27, 0.14, 0.19)
+  for (const sign of [-1, 1]) {
+    const u = sign * 0.11
+    shell.rod(0xde4221, [u, 0.21, 0.1], [u, 0.34, 0.11], 0.032)
+    shell.shape(2, 0xffffd8, u, 0.33, 0.12, 0.054, 0.056, 0.054)
+    shell.shape(2, 0x120d16, u, 0.34, 0.163, 0.029, 0.032, 0.025)
+    shell.rod(0xea5121, [sign * 0.18, 0.15, 0.14], [sign * 0.35, 0.23, 0.27], 0.047)
+    shell.shape(2, 0xfe5621, sign * 0.37, 0.24, 0.28, 0.105, 0.096, 0.092)
+    for (const p of [-1, 1])
+      shell.shape(3, 0xff952b, sign * 0.37 + p * 0.055, 0.34, 0.28, 0.05, 0.15, 0.052)
+  }
+  const body = shell.finish(scene, false)
+  const legs = [0, 1].map((phase) => {
+    const b = new Batch()
+    for (const sign of [-1, 1])
+      for (let i = 0; i < 2; i++) {
+        const z = (i * 2 + phase - 1.5) * 0.084
+        const knee = [sign * 0.33, 0.14, z * 1.5]
+        b.rod(0xff6622, [sign * 0.14, 0.12, z], knee, 0.034)
+        b.rod(0xe44521, knee, [sign * 0.43, 0, z * 1.8], 0.026)
+      }
+    const leg = b.finish(scene, false)
+    body.add(leg)
+    return leg
+  })
+  return (t, player) => {
+    body.visible = near(player, cove) < 35
+    if (!body.visible) return
+    const x = 80 + sin(t * 0.48) * 4.9,
+      z = 98.9 + 0.55 * cos(t * 0.87)
+    const gait = sin(t * 17) * Math.abs(cos(t * 0.48))
+    body.position.set(x, heights(x, z) + 0.025 + 0.014 * Math.abs(gait), z)
+    legs.forEach((leg, i) =>
+      leg.position.set(0.051 * (i ? -gait : gait), 0.056 * Math.max(0, i ? -gait : gait), 0),
+    )
+  }
+}
 export function scenery(scene) {
   const terrain = atlas(),
     tex = new T.CanvasTexture(terrain)
@@ -294,6 +515,8 @@ export function scenery(scene) {
       if (
         vaults.some((v) => near(v, { x, z }) < 5) ||
         y < 0.17 ||
+        shore(x, z) < 9 ||
+        near(cove, { x, z }) < 18 ||
         dc < 8.6 ||
         d < 2.2 ||
         crossings.some((k) => abs(k - x) < 4 && abs(z - river(k)) < 30)
@@ -688,5 +911,6 @@ export function scenery(scene) {
   falls.shape(0, 0x40babc, xx, 8.55, zz, 5.6, 10.2, 1.5)
   falls.shape(2, 0x38aaae, xx, 3.36, zz + 1.2, 5.3, 0.39, 3)
   falls.finish(scene)
-  return { terrain, blocks, stream, sea, time }
+  coralCove(scene, solid)
+  return { terrain, blocks, stream, sea, time, crab: shoreCrab(scene) }
 }

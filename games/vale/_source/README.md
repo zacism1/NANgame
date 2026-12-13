@@ -48,3 +48,16 @@ Earn a card at 25%, 50%, 75% and 100% of the adventure. Each of the five keeper 
 Pick English or Thai in the preview and optionally enter a name. The game renders the PNG locally using the title artwork. The name stays out of the save. Players choose a recipient in their device's share sheet, or copy or download the image and attach it in a chat. The game never sends a card automatically.
 
 Run `node tests/cards.mjs` after building. It checks unlocks, the journal, PNG downloads and the sharing payload in Chrome and WebKit. The native share sheet is simulated to avoid sending messages.
+
+## Coral Cove and the Island Games
+
+Choose Map → Cove and head east from Cinder Hollow for 80 m. Visiting unlocks fast travel. Three games are at the lagoon. Play chess at any camp. Each distinct first victory adds 25% to Island Games. Prior chess victories count automatically. All four wins unlock a one-time 100 gold bonus. The journal has separate English and Thai milestone cards for Island Games and adventure progress.
+
+| Game | Win | Rules |
+|---|---|---|
+| Chess | 60 gold, 80 XP | Draws earn 5 gold and 10 XP. Save the board with Leave & save, or confirm Resign & restart for a fresh board without rewards. |
+| Tic-tac-toe | 10 gold, 15 XP | Zac plays X. Make a line of three before Nan. |
+| Lagoon 21 | 15 gold, 20 XP | Draw or stand. Beat Nan without going over 21. She stands at 17. Aces count as 1 or 11. No bets. |
+| Reef Pairs | 20 gold, 25 XP | Match six pairs by rank in ten turns. |
+
+Play again after a result for another round. Repeated wins earn the listed payout. The beach games reset when closed. Only chess stores unfinished rounds. Run `node tests/island.mjs` after building for the route, first wins, repeated rewards, restarting chess, bonus, journal and card export tests.
