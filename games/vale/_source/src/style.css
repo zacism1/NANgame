@@ -40,8 +40,8 @@ body {
 }
 #title {
   background:
-    linear-gradient(90deg, #00141673, transparent 65%),
-    url(/assets/vale.webp) 63% 50% / cover;
+    linear-gradient(90deg, #0014168a, #00141655 37%, transparent 57%),
+    url(/assets/council.webp) 93% 28% / cover;
   display: flex;
   align-items: center;
 }
@@ -677,30 +677,6 @@ button:disabled {
   }
 }
 @media (max-width: 680px) {
-  #title {
-    background-position: 71% center;
-    align-items: flex-end;
-  }
-  #title:before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(transparent 32%, #021919ed 78%);
-  }
-  .intro {
-    width: 100%;
-    margin-bottom: 7vh;
-  }
-  .crest {
-    margin-bottom: 4px;
-  }
-  .crest svg {
-    width: 32px;
-    height: 32px;
-  }
-  h1 {
-    font-size: 13.3vw;
-  }
   #objective {
     left: var(--pad);
     top: calc(var(--top) + 67px);
@@ -785,9 +761,56 @@ button:disabled {
 .icon.audio {
   position: absolute;
 }
-@media (max-width: 680px) and (orientation: portrait) {
+/* Keep both portraits above the lettering when the display is too narrow
+   to put them next to it. The painting fades into the menu at the waist. */
+@media (max-aspect-ratio: 11/10) {
   #title {
-    background-position: 83% center;
+    --art-height: min(148vw, 90dvh);
+    background:
+      linear-gradient(transparent 54%, #021919 99%) center top / 100% var(--art-height) no-repeat,
+      url(/assets/council.webp) 95% top / auto var(--art-height) no-repeat #021919;
+    align-items: flex-end;
+  }
+  .intro {
+    width: 100%;
+    margin-bottom: max(var(--bot), 6dvh);
+    padding-top: 0;
+  }
+  .crest {
+    margin-bottom: 4px;
+  }
+  .crest svg {
+    width: 32px;
+    height: 32px;
+  }
+  h1 {
+    font-size: min(13.3vw, 9dvh);
+  }
+  .menu {
+    margin-top: 4dvh;
+  }
+}
+@media (max-aspect-ratio: 11/10) and (max-height: 700px) {
+  #title {
+    --art-height: min(148vw, 77dvh);
+  }
+  .crest {
+    display: none;
+  }
+  .intro {
+    margin-bottom: var(--bot);
+  }
+  .menu {
+    gap: 0;
+    margin-top: 2.5dvh;
+  }
+}
+@media (max-width: 680px) and (min-aspect-ratio: 11/10) {
+  .menu {
+    width: 45vw;
+  }
+  #play {
+    font-size: 15px;
   }
 }
 @media (max-width: 360px) {
