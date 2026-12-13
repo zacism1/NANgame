@@ -6,7 +6,7 @@ A single-player WebGL 2 adventure for the [NAN Arcade](https://zacism1.github.io
 
 Move with WASD or the left thumbstick. Turn with the arrow keys or drag the camera. Scroll to zoom. Hold Shift or the footprint button to sprint. Walk up to Warden Nan and press E, use the action button or tap her name. M opens the map and J opens the journal. Press Escape to close a window or pause the game.
 
-Win a seal from each of the five keepers and take all five to the Elder at the Temple of Dawn. Gold diamonds mark 14 optional vaults with randomized trials. Find jade shards and befriend animals for extra gold. Merchant Nan sells trail boots. Return to any discovered camp from the map. Use Return to camp in the pause menu if you get stuck.
+Win a seal from each of the five keepers and take all five to the Elder at the Temple of Dawn. Gold diamonds mark 30 optional vaults with randomized trials. Find jade shards and befriend animals for extra gold. Merchant Nan sells trail boots, a stamina flask, a purse that doubles jade income and a glowing crown. Return to any discovered camp from the map. Use Return to camp in the pause menu if you get stuck.
 
 Chess Nan sits at a table beside each campfire. Play White for 60 gold on a win or 5 on a draw. The opponent searches one move and the possible replies, with randomized errors to approximate beginner play. The ~800 Elo label is an uncalibrated difficulty target. Leave a game and continue at any table. Saved positions use the full move history so repetition, castling and en passant still work after a reload.
 
@@ -25,3 +25,18 @@ See ART.md for menu artwork and public/THIRD-PARTY-NOTICES.txt for dependencies.
 ## Language
 
 Select English or ไทย in the arcade header or on the Embervale title screen. Both pages use the browser preference `nan-arcade-language`, separate from the adventure save. The title screen also accepts `?lang=th` and `?lang=en`. Return to the title screen from Pause to switch mid-adventure. Run `node tests/language.mjs` after building to test both languages in the full arcade checkout.
+
+## Expeditions
+
+Open Map → Expeditions. Choose a letter to see the game and its reward, then follow the compass. Winning unlocks fast travel, the permanent relic, 65 gold and 85 XP. Replays earn 15 gold and 15 XP. The original six camp IDs and the save key are unchanged.
+
+| Site | Game | Reward |
+|---|---|---|
+| A · Rootwell | Connect the roots | Automatically collect jade within 7 m |
+| B · Parrot Court | Four in a row against Nan | A flying macaw companion |
+| C · Tide Garden | Sliding tiles | Swim at 125% of land speed |
+| D · Amber Spire | Break the three-digit code | Show jade on the maps |
+| E · Cloud Market | Race to 40 against Nan | Triple sprint duration |
+| F · Moon Archive | Nonogram | An extra 18% movement speed |
+
+After building, run `node tests/expeditions.mjs` to check the six games, reward persistence and return trips. Use `WEBKIT=1` to exercise the mobile layout. Run `node tests/profile.mjs` for a local starting-camp rendering sample.

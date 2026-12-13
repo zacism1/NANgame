@@ -1,5 +1,8 @@
+import { surfaces } from './surfaces.js'
 import * as T from 'three'
 import {
+  sites,
+  places,
   vaults,
   size,
   random,
@@ -22,8 +25,8 @@ import {
 const wood = 0x743e23,
   edge = 0xe4ab54,
   stone = 0x626660
-const rng = random(34789),
-  range = (a, b) => a + rng() * (b - a),
+let rng = random(34789)
+const range = (a, b) => a + rng() * (b - a),
   pick = (a) => a[Math.floor(rng() * a.length)]
 const shapes = [
   new T.BoxGeometry(),
@@ -144,7 +147,7 @@ function plant(b, x, y, z, h) {
     b.shape(3, 0xffda37, x, y + h + 0.2, z, 0.085, 0.38, 0.085)
   }
 }
-function tree(b, x, y, z, h, palm) {
+function tree(b, x, y, z, h, palm, autumn, highland) {
   const dx = range(-1, 1),
     dz = range(-1, 1)
   if (palm) {
@@ -170,7 +173,13 @@ function tree(b, x, y, z, h, palm) {
         0.26,
       )
   } else {
-    const c = pick([0x13553d, 0x286438, 0x378333, 0x165947])
+    const c = pick(
+      autumn
+        ? [0xad471d, 0xb76624, 0xc38415]
+        : highland
+          ? [0x163d42, 0x12575c]
+          : [0x13553d, 0x286438, 0x378333, 0x165947],
+    )
     b.rod(0x543731, [x, y - 0.6, z], [x + dx, y + h, z + dz], h * 0.078)
     for (let i = 0; i < 4; i++) {
       const a = i * 2.4,
@@ -179,7 +188,7 @@ function tree(b, x, y, z, h, palm) {
         yy = y + h - range(0, 3)
       b.rod(0x543731, [x + dx * 0.6, y + h * 0.52, z + dz * 0.6], [xx, yy, zz], 0.38)
       b.shape(2, c, xx, yy, zz, 4.7, 2.95, 4.3, a)
-      b.shape(2, 0x498934, xx, yy + 1.7, zz, 3.7, 2.2, 3.3, a)
+      b.shape(2, autumn ? 0xeb9d28 : highland ? 0x327f72 : 0x498934, xx, yy + 1.7, zz, 3.7, 2.2, 3.3, a)
       b.rod(0x563932, [x + cos(a) * 2, y - 0.23, z + sin(a) * 2], [x, y + 2.5, z], 0.42)
       if (i % 2) b.rod(0x194c35, [xx, yy, zz], [xx + 0.3, yy - range(4, 9), zz], 0.1)
     }
@@ -195,6 +204,17 @@ function tent(b, x, y, z, c) {
     b.tri(r, a, d, c)
     b.tri(l, a, [x + i * 0.98, y, z + 1.92], 0xf8ce82)
     b.tri(r, d, [x, y, z - 1.9], 0x895537)
+    for (let j = 0; j < 9; j++) {
+      const k = j / 9,
+        px = x + i * 2.25 * k,
+        py = y + 3 - 3.15 * k
+      b.tri(
+        [px, py, z + 1.94],
+        [px + i * 0.25, py - 0.35, z + 1.94],
+        [px + i * 0.08, py - 0.22, z + 1.97],
+        j % 2 ? 0x6a3823 : edge,
+      )
+    }
     b.rod(wood, l, [x - i * 0.22, y + 3.36, z + 1.9], 0.1)
     b.rod(wood, r, [x - i * 0.22, y + 3.36, z - 1.9], 0.1)
     b.rod(edge, l, [l[0] + i * 0.68, y, z + 2.7], 0.034)
@@ -207,84 +227,295 @@ export function scenery(scene) {
     tex = new T.CanvasTexture(terrain)
   tex.colorSpace = T.SRGBColorSpace
   tex.anisotropy = 4
-  const g = new T.PlaneGeometry(size * 2, size * 2, size, size)
-  g.rotateX(-PI / 2)
-  const p = g.attributes.position
-  for (let i = 0; i < p.count; i++) p.setY(i, heights(p.getX(i), p.getZ(i)))
-  g.computeVertexNormals()
-  const ground = new T.Mesh(g, new T.MeshLambertMaterial({ map: tex }))
-  ground.receiveShadow = true
-  scene.add(ground)
-  const sea = new T.Mesh(
-    new T.PlaneGeometry(1100, 1100),
-    new T.MeshPhongMaterial({ color: 0x0aaaac, shininess: 24, specular: 0xc2fafa }),
-  )
+  const { ground, water, time } = surfaces(tex, leafMat)
+  // Preserve a single continuous height field, split so off-screen terrain is culled.
+  function terrainTile(x, z) {
+    const g = new T.PlaneGeometry(44, 44, 22, 22)
+    g.rotateX(-PI / 2)
+    const { position: p, uv } = g.attributes
+    for (let i = 0; i < p.count; i++) {
+      const u = x + p.getX(i),
+        v = z + p.getZ(i)
+      p.setY(i, heights(u, v))
+      uv.setXY(i, 0.5 + u / (size * 2), 0.5 - v / (size * 2))
+    }
+    g.computeVertexNormals()
+    const ob = new T.Mesh(g, ground)
+    ob.receiveShadow = true
+    ob.position.set(x, 0, z)
+    scene.add(ob)
+    return ob
+  }
+  const sea = new T.Mesh(new T.PlaneGeometry(1100, 1100), water)
   sea.rotation.x = -PI / 2
   scene.add(sea)
-  const blocks = [],
-    chunks = []
+  const blocks = []
   function solid(x, z, r) {
     blocks.push({ x, z, r })
   }
+  // Soft contact around the base of large props also works without shadow maps.
+  const ctx = terrain.getContext('2d')
+  function shade(x, z, r) {
+    const g = ctx.createRadialGradient(x, z, 0.3, x, z, r)
+    g.addColorStop(0, '#172115ac')
+    g.addColorStop(1, '#17211500')
+    ctx.fillStyle = g
+    ctx.fillRect(x - r, z - r, 2 * r, 2 * r)
+  }
   const bg = new Batch()
-  for (let i = 0; i < 72; i++) {
+  for (let i = 0; i < 110; i++) {
     let a = i * 2.4,
-      x = sin(a) * 308,
-      z = cos(a) * 308,
+      x = (sin(a) * (size + 53)) / Math.max(abs(sin(a)), abs(cos(a))),
+      z = (cos(a) * (size + 53)) / Math.max(abs(sin(a)), abs(cos(a))),
       h = range(30, 107)
     bg.shape(2, 0x27584e, x, 0, z, 50, h, 49, a)
     bg.shape(2, 0x38835c, x, h * 0.66, z, 36, h * 0.37, 38, a)
   }
   bg.finish(scene, false)
-  for (let ix = -6; ix < 6; ix++)
-    for (let iz = -6; iz < 6; iz++) {
-      const b = new Batch(),
-        flora = new Batch()
-      for (let j = 0; j < 106; j++) {
-        const x = (ix + rng()) * 44,
-          z = (iz + rng()) * 44,
-          y = heights(x, z),
-          d = trail(x, z)
-        const dc = Math.min(...camps.map((c) => near(c, { x, z })))
-        if (
-          vaults.some((v) => near(v, { x, z }) < 5) ||
-          y < 0.17 ||
-          dc < 8.6 ||
-          d < 2.2 ||
-          crossings.some((k) => abs(k - x) < 4 && abs(z - river(k)) < 30)
-        )
-          continue
-        if (j < 16 && d > 4.5 && dc > 13) {
-          const palm = rng() < 0.68
-          tree(b, x, y, z, range(7, 13) * (palm ? 1 : 1.4), palm)
-          solid(x, z, palm ? 0.59 : 1.08)
-        } else if (j < 20 && d > 4 && dc > 12) {
-          const s = range(0.46, 2)
-          b.shape(2, 0x66705c, x, y - 0.35, z, s, s * 1.1, s, range(0, 5))
-          b.shape(2, 0x688831, x, y + s * 0.48, z, s * 0.88, s * 0.45, s * 0.87)
-          solid(x, z, s * 0.94)
-        } else if (j < 46) plant(flora, x, y, z, range(0.46, 1.45))
-        else {
-          const c = pick(greens)
-          for (let k = 0; k < 4; k++) {
-            const xx = x + range(-0.5, 0.5),
-              zz = z + range(-0.5, 0.5)
-            flora.tri(
-              [xx - 0.12, y - 0.12, zz],
-              [xx + 0.11, y - 0.12, zz],
-              [xx + range(-0.4, 0.4), y + range(0.24, 0.75), zz + 0.16],
-              c,
-            )
+  // Generate only the nearby forest. Each cell has a stable independent seed.
+  const cells = new Map()
+  function generate(ix, iz) {
+    const colliders = []
+    function solid(x, z, r) {
+      colliders.push({ x, z, r })
+    }
+    rng = random(184661 + (ix + 11) * 15731 + (iz + 11) * 39293)
+    const autumn = ix < -4,
+      highland = iz < -4,
+      coast = ix > 4
+    const b = new Batch(),
+      flora = new Batch()
+    for (let j = 0; j < 154; j++) {
+      const x = (ix + rng()) * 44,
+        z = (iz + rng()) * 44,
+        y = heights(x, z),
+        d = trail(x, z)
+      const dc = Math.min(...places.map((c) => near(c, { x, z })))
+      if (
+        vaults.some((v) => near(v, { x, z }) < 5) ||
+        y < 0.17 ||
+        dc < 8.6 ||
+        d < 2.2 ||
+        crossings.some((k) => abs(k - x) < 4 && abs(z - river(k)) < 30)
+      )
+        continue
+      if (j < 16 && d > 4.5 && dc > 13) {
+        const palm = rng() < (coast ? 0.92 : highland ? 0.22 : 0.64)
+        tree(b, x, y, z, range(7, 13) * (palm ? 1 : 1.4), palm, autumn, highland)
+        solid(x, z, palm ? 0.59 : 1.08)
+      } else if (j < 20 && d > 4 && dc > 12) {
+        const s = range(0.46, 2)
+        b.shape(2, 0x66705c, x, y - 0.35, z, s, s * 1.1, s, range(0, 5))
+        b.shape(2, 0x688831, x, y + s * 0.48, z, s * 0.88, s * 0.45, s * 0.87)
+        solid(x, z, s * 0.94)
+      } else if (j < 57) plant(flora, x, y, z, range(0.46, 1.45))
+      else {
+        const c = pick(greens)
+        for (let k = 0; k < 4; k++) {
+          const xx = x + range(-0.5, 0.5),
+            zz = z + range(-0.5, 0.5)
+          flora.tri(
+            [xx - 0.12, y - 0.12, zz],
+            [xx + 0.11, y - 0.12, zz],
+            [xx + range(-0.4, 0.4), y + range(0.24, 0.75), zz + 0.16],
+            c,
+          )
+        }
+      }
+    }
+    const x = ix * 44 + 22,
+      z = iz * 44 + 22
+    return {
+      x,
+      z,
+      colliders,
+      ground: terrainTile(x, z),
+      trees: b.finish(scene),
+      flora: flora.finish(scene, false),
+    }
+  }
+  function stream(player) {
+    const cx = Math.floor(player.x / 44),
+      cz = Math.floor(player.z / 44)
+    let budget = 2
+    for (let ring = 0; ring <= 3; ring++)
+      for (let i = -ring; i <= ring; i++)
+        for (let j = -ring; j <= ring; j++) {
+          if (Math.max(abs(i), abs(j)) !== ring) continue
+          const ix = cx + i,
+            iz = cz + j,
+            key = ix * 100 + iz
+          if (ix < -10 || ix >= 10 || iz < -10 || iz >= 10 || cells.has(key)) continue
+          // Keep a buffer between the load and disposal radii, including diagonal cells.
+          if ((ix * 44 + 22 - player.x) ** 2 + (iz * 44 + 22 - player.z) ** 2 > 178 ** 2) continue
+          if (ring > 1 && budget-- <= 0) continue
+          cells.set(key, generate(ix, iz))
+        }
+    const nearby = blocks.filter((o) => abs(o.x - player.x) < o.r + 18 && abs(o.z - player.z) < o.r + 18)
+    for (const [key, cell] of cells) {
+      const d = near(cell, player)
+      if (d > 204) {
+        for (const ob of [cell.trees, cell.flora, cell.ground])
+          if (ob) {
+            scene.remove(ob)
+            ob.geometry.dispose()
+          }
+        cells.delete(key)
+        continue
+      }
+      cell.ground.visible = d < 166
+      if (cell.trees) cell.trees.visible = d < 132
+      if (cell.flora) cell.flora.visible = d < 66
+      if (d < 52) nearby.push(...cell.colliders)
+    }
+    return nearby
+  }
+  for (const { x, z, id } of sites) {
+    const b = new Batch(),
+      y = heights(x, z),
+      color = [0x10af90, 0xe45227, 0x12b9c8, 0xea932a, 0xf3e6bc, 0x9155d4][id]
+    for (let i = 0; i < 3; i++)
+      b.shape(
+        1,
+        i === 1 ? edge : stone,
+        x,
+        y + 0.16 + i * 0.32,
+        z,
+        1.25 - i * 0.15,
+        0.36,
+        1.25 - i * 0.15,
+      )
+    solid(x, z, 1.12)
+    for (let i = 0; i < 9; i++) {
+      const a = (i - 4) * 0.46,
+        u = x + sin(a) * 6,
+        v = z - cos(a) * 6
+      if ((id === 5 || id === 4 || id === 2) && i > 0 && i < 8) continue
+      const h = 3.5 + Math.cos(i * 1.57 + id) * 1.6
+      b.shape(1, stone, u, y + h / 2, v, 0.67, h, 0.67)
+      b.shape(1, edge, u, y + h, v, 0.62, 0.25, 0.62)
+      b.shape(3, color, u, y + h + 1, v, 0.58, 2, 0.58)
+      plant(b, u, y, v + 0.8, 1.4)
+      solid(u, v, 0.67)
+    }
+    shade(x, z, 2.7)
+    if (id === 0) {
+      // Strangler roots wrap the gate and sink back into the earth.
+      for (const side of [-1, 1]) {
+        tree(b, x + side * 5, y, z - 5, 12, false)
+        solid(x + side * 5, z - 5, 1.1)
+        for (let k = 0; k < 6; k++) {
+          let prev = [x + side * 5, y + 8, z - 5]
+          for (let i = 1; i <= 8; i++) {
+            const a = k + i * 0.61
+            const pt = [
+              x + side * (4.5 - i * 0.36 + cos(a) * 0.66),
+              y + 8 - i,
+              z - 5 + i * 0.68 + sin(a) * 0.73,
+            ]
+            b.rod(k % 2 ? wood : 0x39602b, prev, pt, 0.32 - 0.024 * i)
+            if (i % 2 === 0) leaf(b, ...pt, a, 1.1, 0.32, 1.12, 0.8, 0x7eba38, 3)
+            prev = pt
           }
         }
       }
-      chunks.push({
-        x: ix * 44 + 22,
-        z: iz * 44 + 22,
-        trees: b.finish(scene),
-        flora: flora.finish(scene, false),
-      })
     }
+    if (id === 1) {
+      for (let j = 0; j < 20; j++) {
+        const a = (j * tau) / 20,
+          u = x + 5 * sin(a),
+          v = z + 5 * cos(a)
+        b.rod(edge, [u, y + 5.4, v], [u, y + 3.9, v], 0.025)
+        for (let k = 0; k < 3; k++)
+          leaf(b, u, y + 4 - k * 0.34, v, a, 0.38, 0.21, 0.04, 0.88, [0xf0471b, 0xf3ba17, 0x126dbc][k], 4)
+      }
+    }
+    if (id === 2) {
+      for (let j = -5; j <= 5; j++) {
+        const u = x + j * 1.45,
+          h = 6.9 - abs(j) * 0.53
+        b.shape(2, stone, u, y + h / 2, z - 8, 1.5, h * 0.61, 2.2)
+        b.shape(2, 0x498433, u, y + h, z - 8, 1.42, 0.74, 1.82)
+        solid(u, z - 8, 1.54)
+        if (abs(j) < 3) b.shape(1, 0x37c7ce, u, y + h / 2, z - 6.1, 1, h, 1)
+        else tree(b, u, y + h, z - 8, 7, true)
+      }
+    }
+    if (id === 3) {
+      for (let i = 0; i < 21; i++) {
+        const a = i * 2.4,
+          u = x + sin(a) * 7,
+          v = z - 9 + cos(a) * 2,
+          h = 3 + 14 * Math.pow(1 - abs(sin(a)), 2)
+        b.shape(1, i % 2 ? 0xb85618 : 0xd98a16, u, y + 0.39 * h, v, 1, h * 0.82, 1)
+        b.shape(3, 0xffc034, u, y + 0.89 * h, v, 0.71, h * 0.2, 0.71)
+        solid(u, v, 0.92)
+      }
+    }
+    if (id === 4) {
+      for (let j = -6; j <= 6; j++) {
+        const u = x + j * 0.73,
+          h = y + 4.1 + j * j * 0.046
+        b.tri([u - 0.38, h, z - 3], [u + 0.38, h, z - 3], [u, h - 1, z - 3], j % 2 ? 0xf29432 : 0xee2450)
+        b.rod(wood, [u - 0.38, h - j * 0.046, z - 3], [u + 0.38, h + j * 0.046, z - 3], 0.047)
+      }
+      for (const side of [-1, 1]) {
+        const u = x + side * 5.5
+        tent(b, u, y, z - 6, side < 0 ? 0xa03521 : 0x2153a5)
+        solid(u, z - 6, 2.3)
+        b.shape(0, wood, u, y + 0.56, z - 3.7, 3.6, 1.12, 0.95)
+        for (let i = -2; i <= 2; i++) {
+          const k = u + i * 0.71
+          solid(k, z - 3.7, 0.5)
+          for (let j = 0; j < 13; j++)
+            b.shape(
+              2,
+              [0xf5ae1a, 0x98c625, 0xc03619, 0x8a2d64, 0x139b6a][i + 2],
+              k + 0.22 * cos(j * 2.4),
+              y + 1.18 + 0.018 * j,
+              z - 3.7 + 0.22 * sin(j * 2.4),
+              0.14,
+              0.14,
+              0.14,
+            )
+        }
+      }
+    }
+    if (id === 5) {
+      for (let i = -4; i <= 4; i++) {
+        const u = x + i * 1.6,
+          v = z - 8 + abs(i) * 0.62
+        b.shape(0, wood, u, y + 2.2, v, 1.6, 4.4, 0.8)
+        solid(u, v, 1)
+        for (let j = 0; j < 5; j++) {
+          b.shape(0, edge, u, y + j * 0.82 + 0.46, v + 0.45, 1.6, 0.11, 0.56)
+          for (let k = -3; k <= 3; k++)
+            b.shape(
+              0,
+              pick([0x742348, 0x2f7595, 0xcb9b4a, 0x294035]),
+              u + k * 0.21,
+              y + j * 0.82 + 0.84,
+              v + 0.51,
+              0.18,
+              range(0.52, 0.71),
+              0.37,
+            )
+        }
+      }
+    }
+    if (id === 1 || id === 5) {
+      for (let i = 0; i < 3; i++) {
+        b.shape(3, color, x, y + 7 + i * 2, z, 8 - i * 2, 4, 8 - i * 2)
+        b.shape(1, edge, x, y + 5 + i * 2, z, 8 - i * 2, 0.18, 8 - i * 2)
+      }
+    } else if (id === 0 || id === 2) {
+      for (let j = 0; j < 22; j++) {
+        const at = (a) => [x + 4 * cos(a), y + 5 + 4 * sin(a), z - 3]
+        b.rod(j % 2 ? color : edge, at((j * tau) / 22), at(((j + 1) * tau) / 22), 0.34)
+      }
+    }
+    b.finish(scene)
+  }
   for (const { x, z } of vaults) {
     const y = heights(x, z),
       b = new Batch()
@@ -342,7 +573,20 @@ export function scenery(scene) {
           0.18,
         )
     }
+    shade(x, z, 1.65)
+    shade(x + 4, z + 2, 2.2)
     solid(x, z, 1)
+    // Forest litter, small ferns and red blossoms just inside the clearing.
+    for (let i = 0; i < 105; i++) {
+      const a = i * 2.4,
+        r = range(5.6, 10.2),
+        u = x + r * cos(a),
+        v = z + r * sin(a)
+      if (trail(u, v) < 1.25) continue
+      if (i % 4 === 0) plant(b, u, y, v, range(0.25, 0.82))
+      else if (i % 3 === 0) b.shape(2, pick([stone, 0x958967]), u, y + 0.02, v, 0.13, 0.08, 0.12)
+      else leaf(b, u, y + 0.03, v, a, 0.38, 0.09, 0.09, 0.07, pick([0xab621e, 0xf5ad31, 0x7b9130]), 2)
+    }
     if (id !== 5) {
       for (const s of [-1, 1]) {
         tent(
@@ -352,6 +596,12 @@ export function scenery(scene) {
           z - 5,
           [0xe4973b, 0x1c9490, 0xb94a2f, 0x836ab5, 0xdba52d][(id + (s === 1 ? 1 : 0)) % 5],
         )
+        const post = x + s * 3.92
+        b.rod(wood, [post, y + 3.1, z - 4], [post, y + 3.1, z - 3.12], 0.055)
+        b.rod(edge, [post, y + 3.1, z - 3.18], [post, y + 2.61, z - 3.18], 0.025)
+        b.shape(2, 0xffca52, post, y + 2.4, z - 3.18, 0.24, 0.34, 0.24)
+        for (const off of [-0.27, 0.27]) b.shape(1, wood, post, y + 2.4 + off, z - 3.18, 0.22, 0.12, 0.22)
+        shade(x + s * 6, z - 5, 3.7)
         solid(x + s * 6, z - 5, 2.2)
         tree(b, x + s * 9, y, z + 1, 8 + s, true)
         solid(x + s * 9, z + 1, 0.57)
@@ -436,5 +686,5 @@ export function scenery(scene) {
   falls.shape(0, 0x40babc, xx, 8.55, zz, 5.6, 10.2, 1.5)
   falls.shape(2, 0x38aaae, xx, 3.36, zz + 1.2, 5.3, 0.39, 3)
   falls.finish(scene)
-  return { terrain, blocks, chunks, sea }
+  return { terrain, blocks, stream, sea, time }
 }

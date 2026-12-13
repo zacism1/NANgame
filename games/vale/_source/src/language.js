@@ -14,6 +14,12 @@ let lang = initialLanguage()
 export const text = (english, thai) => (lang === 'th' ? thai : english)
 
 const words = {
+  Rootwell: 'บ่อรากไม้',
+  'Parrot Court': 'ลานนกแก้ว',
+  'Tide Garden': 'สวนคลื่น',
+  'Amber Spire': 'หออำพัน',
+  'Cloud Market': 'ตลาดเมฆ',
+  'Moon Archive': 'หอจันทรา',
   'The adventures of Zac': 'การผจญภัยของแซค',
   'The Council of Nans': 'สภาเหล่าแนน',
   'Enter the vale': 'เข้าสู่หุบเขา',

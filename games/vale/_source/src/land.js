@@ -22,17 +22,31 @@ export const edges = [
   [3, 5],
   [4, 5],
 ]
-export const size = 268
+// Keep IDs stable across releases. The six camps still own the main quest.
+export const sites = [
+  [-36, 65, 'Rootwell', 'pipes', 'magnet'],
+  [0, 148, 'Parrot Court', 'four', 'bird'],
+  [317, 230, 'Tide Garden', 'slide', 'fins'],
+  [-311, 257, 'Amber Spire', 'code', 'sense'],
+  [-322, -294, 'Cloud Market', 'dice', 'wind'],
+  [312, -297, 'Moon Archive', 'mosaic', 'crown'],
+].map(([x, z, name, game, perk], id) => ({ x, z, name, game, perk, id, letter: 'ABCDEF'[id] }))
+export const places = [...camps, ...sites]
+edges.push([0, 6], [0, 7], [7, 8], [7, 9], [2, 8], [1, 9], [3, 10], [4, 11], [9, 10], [8, 11], [10, 11])
+export const size = 440
 export const river = (x) => -79 + 18 * sin(x * 0.035) + 8 * sin(x * 0.076)
-export const crossings = [-116, 0, 120]
+export const crossings = [-317, -116, 0, 120, 315]
 export function heights(x, z) {
   let riverDist = abs(z - river(x)),
-    bridge = min(...crossings.map((b) => abs(x - b)))
+    bridge = 1000
+  for (const b of crossings) bridge = min(bridge, abs(x - b))
   let d = 1000
-  for (const c of camps) d = min(d, hypot(x - c.x, z - c.z))
+  for (const c of places) d = min(d, (x - c.x) ** 2 + (z - c.z) ** 2)
+  d = Math.sqrt(d)
   const hills =
     5 * sin(x * 0.034) * cos(z * 0.044) + 1.6 * cos(x * 0.082 + z * 0.03) + 1.2 * sin(z * 0.09)
-  const h = 3.5 + clamp((d - 15) / 28, 0, 1) * hills * 0.57 + max(0, max(abs(x), abs(z)) - 230) * 0.29
+  const h =
+    3.5 + clamp((d - 15) / 28, 0, 1) * hills * 0.57 + max(0, max(abs(x), abs(z)) - (size - 38)) * 0.29
   return max(
     -1.2,
     min(max(0.85, h), (riverDist - 7) * 0.46, min(12, bridge * 0.38 + 1.9) + max(0, riverDist - 27)),
@@ -45,47 +59,61 @@ export function floor(x, z) {
 }
 export const near = (a, b) => hypot(a.x - b.x, a.z - b.z)
 export const routes = edges.map(([i, j]) => {
-  let a = camps[i],
-    b = camps[j]
+  let a = places[i],
+    b = places[j]
   return { a, b, len: near(a, b) }
 })
 export function trail(x, z) {
-  let d = 500
+  let d = 250000
   for (const { a, b, len } of routes) {
     const t = clamp(((x - a.x) * (b.x - a.x) + (z - a.z) * (b.z - a.z)) / (len * len), 0, 1)
-    d = min(d, hypot(x - a.x - (b.x - a.x) * t, z - a.z - (b.z - a.z) * t))
+    d = min(d, (x - a.x - (b.x - a.x) * t) ** 2 + (z - a.z - (b.z - a.z) * t) ** 2)
   }
-  return d
+  return Math.sqrt(d)
 }
 export function atlas() {
   const map = document.createElement('canvas'),
     n = 1024
   map.width = map.height = n
-  const ctx = map.getContext('2d'),
-    data = ctx.createImageData(n, n),
-    rng = random(101)
-  for (let i = 0; i < n * n; i++) {
-    const x = ((i % n) / n - 0.5) * size * 2,
-      z = (Math.floor(i / n) / n - 0.5) * size * 2
-    const h = heights(x, z),
-      t = trail(x, z)
-    let d = 500
-    for (const c of camps) d = min(d, hypot(x - c.x, z - c.z))
-    const w = sin(x * 0.24 + z * 0.32) * 0.36 + cos(x * 0.59 - z * 0.42) * 0.32 + rng() * 0.4
-    const mix = clamp(max(2.9 - t, 9 - d, 1.55 - h * 1.5) + w, 0, 1)
-    const v = sin(x * 0.15) * cos(z * 0.21) * 14 + sin(x * 0.076 + z * 0.094) * 11 + 10 * w + 12 * rng()
-    const gravel = rng() < 0.03 ? -25 : 0
-    data.data.set(
-      [
-        78 + v * 1.4 + mix * (129 + gravel),
-        137 + v + mix * (27 + gravel),
-        58 + v * 0.55 + mix * (41 + gravel),
-        255,
-      ],
-      4 * i,
+  const ctx = map.getContext('2d')
+  ctx.translate(n / 2, n / 2)
+  ctx.scale(n / (size * 2), n / (size * 2))
+  ctx.fillStyle = '#548739'
+  ctx.fillRect(-size, -size, size * 2, size * 2)
+  const rng = random(704)
+  for (let i = 0; i < 2300; i++) {
+    const x = rng() * size * 2 - size,
+      z = rng() * size * 2 - size,
+      r = 12 + rng() * 45
+    const g = ctx.createRadialGradient(x, z, 0, x, z, r)
+    g.addColorStop(
+      0,
+      rng() < 0.5 ? '#123a344f' : z < -175 ? '#58b5ad50' : x < -180 ? '#eca93660' : '#b9d94050',
     )
+    g.addColorStop(1, 'transparent')
+    ctx.fillStyle = g
+    ctx.fillRect(x - r, z - r, 2 * r, 2 * r)
   }
-  ctx.putImageData(data, 0, 0)
+  ctx.lineCap = 'round'
+  for (const [w, col] of [
+    [8, '#908941'],
+    [6, '#be974f'],
+    [4, '#f2bf78'],
+  ]) {
+    ctx.strokeStyle = ctx.fillStyle = col
+    ctx.lineWidth = w
+    ctx.beginPath()
+    for (const { a, b } of routes) {
+      ctx.moveTo(a.x, a.z)
+      ctx.lineTo(b.x, b.z)
+    }
+    ctx.stroke()
+    for (const c of places) {
+      ctx.beginPath()
+      ctx.arc(c.x, c.z, 5 + w * 0.55, 0, tau)
+      ctx.fill()
+    }
+  }
   return map
 }
 
@@ -105,4 +133,20 @@ export const vaults = [
   [202, -205],
   [-196, -196],
   [1, -45],
+  [-164, 204],
+  [171, 192],
+  [-299, 91],
+  [314, 90],
+  [294, -172],
+  [-307, -181],
+  [236, -242],
+  [-224, -224],
+  [0, -295],
+  [182, 341],
+  [-186, 346],
+  [8, 359],
+  [-383, -364],
+  [381, 349],
+  [-375, 355],
+  [374, -351],
 ].map(([x, z], id) => ({ x, z, id }))

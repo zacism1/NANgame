@@ -1,9 +1,9 @@
 const GAMES = [
   {
     id: "vale",
-    thai: "ออกผจญภัยในป่า 3 มิติกับแซค สะสมตราทั้งห้า ผูกมิตรกับสัตว์ป่า แล้วท้าแนนเล่นหมากรุกสากลชิงทอง",
+    thai: "สำรวจป่ากับแซค สะสมของวิเศษหกชิ้น ไขปริศนาในห้องสมบัติ 30 แห่ง แล้วท้าแนนเล่นหมากรุกสากลชิงทอง",
     title: "Embervale",
-    description: "Join Zac on a 3D jungle adventure. Win five seals, befriend wildlife and challenge Nan to chess for gold.",
+    description: "Explore the jungle with Zac. Win six magical relics, open 30 puzzle vaults and play Nan at chess for gold.",
     path: "games/vale/",
     status: "playable",
   },

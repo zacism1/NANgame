@@ -1,3 +1,4 @@
+import { games, title as gameTitle, prize } from './expeditions.js'
 import { initLanguage, tr, text } from './language.js'
 import '@fontsource/cinzel/latin-700.css'
 import '@fontsource/cinzel/latin-800.css'
@@ -28,6 +29,8 @@ import {
 } from 'lucide'
 import { preload } from './assets.js'
 import {
+  sites,
+  places,
   vaults,
   camps,
   river,
@@ -91,6 +94,9 @@ const blank = () => ({
   moves: [],
   wins: 0,
   boots: false,
+  relics: [],
+  site: null,
+  gear: [],
   goal: 0,
   won: false,
 })
@@ -240,7 +246,14 @@ function help() {
     text(
       '<div class="story"><p>After breaking out of jail, Zac finds Nan at every fire in the vale. Earn five seals from the camp keepers, then visit the Temple of Dawn.</p><p><b>Move</b> with WASD or the left thumbstick. Drag the view or turn with ← →. Hold Shift or the footprints to sprint. Scroll to zoom.</p><p><b>Interact</b> with E or tap a nearby name. Look for the golden flame at each camp. Find Chess Nan at the checkered table. Gold diamonds on the map mark optional puzzle vaults.</p><p><b>Map (M)</b> tracks a camp or takes you back to a fire you’ve found. <b>Journal (J)</b> lists rewards. Esc pauses.</p></div>',
       '<div class="story"><p>พอแหกคุกออกมาได้ แซคก็เจอแนนอยู่ข้างกองไฟทุกกองในหุบเขา สะสมตราจากผู้ดูแลค่ายทั้งห้า แล้วไปที่วิหารรุ่งอรุณ</p><p><b>เดิน</b> ด้วยปุ่ม WASD หรือจอยซ้าย ลากหน้าจอหรือกด ← → เพื่อหันมอง กด Shift หรือปุ่มรอยเท้าค้างเพื่อวิ่งเร็ว หมุนล้อเมาส์เพื่อซูม</p><p><b>โต้ตอบ</b> ด้วยปุ่ม E หรือแตะชื่อที่อยู่ใกล้ มองหาเปลวไฟสีทองในแต่ละค่าย แนนเซียนหมากรุกนั่งรออยู่ที่โต๊ะหมากรุกสากล สัญลักษณ์ข้าวหลามตัดสีทองบนแผนที่คือห้องสมบัติที่มีปริศนาพิเศษ</p><p><b>แผนที่ (M)</b> ใช้นำทางไปค่ายหรือเดินทางกลับกองไฟที่เคยพบ ดูรางวัลใน<b>บันทึก (J)</b> กด Esc เพื่อพักเกม</p></div>',
-    ) + btn('Got it', 'close', 0, 'gold'),
+    ) +
+      '<p>' +
+      text(
+        'Choose Expeditions on the map to track a relic. Win at its shrine to unlock the power and fast travel.',
+        'เลือกการสำรวจบนแผนที่เพื่อตามหาของวิเศษ ชนะเกมที่ศาลเจ้าเพื่อปลดล็อกพลังและการเดินทางด่วน',
+      ) +
+      '</p>' +
+      btn('Got it', 'close', 0, 'gold'),
   )
 }
 function pause() {
@@ -334,6 +347,24 @@ function journal() {
             'ซื้อรองเท้าเดินป่าจากแม่ค้าแนนได้ในราคา 45 ทอง',
           )) +
       '</p>' +
+      '<p><b>' +
+      text('Expeditions', 'การสำรวจ') +
+      ' · ' +
+      s.relics.length +
+      ' / 6</b></p>' +
+      sites
+        .map(
+          (c) =>
+            '<div class="story">' +
+            (s.relics.includes(c.perk) ? '✓ ' : '◇ ') +
+            tr(c.name) +
+            ' · ' +
+            gameTitle(c.game) +
+            '<p class="note">' +
+            prize(c.perk) +
+            '</p></div>',
+        )
+        .join('') +
       btn('Open map', 'map'),
     { map: mapView },
   )
@@ -367,19 +398,36 @@ function drawMap(canvas, mini) {
   ctx.scale(f, f)
   if (mini) ctx.translate(-s.x, -s.z)
   ctx.drawImage(atlas, -size, -size, 2 * size, 2 * size)
-  for (const c of camps) {
-    ctx.fillStyle = c.id === s.goal ? '#ffcf4c' : s.visited.includes(c.id) ? '#57f6cd' : '#ffefbb'
+  if (s.relics.includes('sense')) {
+    ctx.fillStyle = '#5bffe7'
+    for (const g of world.gems)
+      if (!s.gems.includes(g.id) && (!mini || near(g, s) < 90)) {
+        const r = mini ? 2 : 3
+        ctx.fillRect(g.x - r, g.z - r, r * 2, r * 2)
+      }
+  }
+  for (const c of places) {
+    ctx.fillStyle =
+      c === (sites[s.site] || camps[s.goal])
+        ? '#ffcf4c'
+        : c.game
+          ? s.relics.includes(c.perk)
+            ? '#57f6cd'
+            : '#edc4ff'
+          : s.visited.includes(c.id)
+            ? '#57f6cd'
+            : '#ffefbb'
     ctx.strokeStyle = '#261f0a'
     ctx.lineWidth = mini ? 1 : 2
     ctx.beginPath()
-    ctx.arc(c.x, c.z, mini ? 4.5 : 13, 0, tau)
+    ctx.arc(c.x, c.z, mini ? 4.5 : 17, 0, tau)
     ctx.fill()
     ctx.stroke()
     if (!mini) {
       ctx.fillStyle = '#211f0c'
       ctx.textAlign = 'center'
-      ctx.font = 'bold 18px sans-serif'
-      ctx.fillText(c.id + 1, c.x, c.z + 6)
+      ctx.font = 'bold 24px sans-serif'
+      ctx.fillText(c.letter || c.id + 1, c.x, c.z + 8)
     }
   }
   for (const v of vaults)
@@ -416,58 +464,129 @@ function drawMap(canvas, mini) {
   ctx.stroke()
   ctx.restore()
 }
-function travel(i) {
-  if (!s.visited.includes(i)) return
-  const c = camps[i]
+function travel(i, expedition = false) {
+  const c = expedition ? sites[i] : camps[i]
+  if (expedition ? !s.relics.includes(c.perk) : !s.visited.includes(i)) return
   s.x = c.x
-  s.z = c.z + 7
+  s.z = c.z + (expedition ? 3 : 7)
   s.yaw = 0
   world.turn(0)
   lastCamp = -1
   close()
 }
 function mapView() {
-  const target = camps[s.goal]
+  const site = sites[s.site],
+    target = site || camps[s.goal],
+    unlocked = site ? s.relics.includes(site.perk) : s.visited.includes(s.goal)
+  function track(i) {
+    if (site) s.site = i
+    else s.goal = i
+    mapView()
+  }
   show(
     'Embervale',
     '<canvas id="atlas" width="688" height="688"></canvas><div class="stack">' +
-      camps
+      (site ? sites : camps)
         .map((c) =>
           btn(
-            c.id + 1 + ' · ' + tr(c.name),
+            (c.letter || c.id + 1) +
+              ' · ' +
+              tr(c.name) +
+              (c.game && s.relics.includes(c.perk) ? ' ✓' : ''),
             'track',
             c.id,
-            c.id === s.goal ? 'choice tracked' : 'choice',
+            c === target ? 'choice tracked' : 'choice',
           ),
         )
         .join('') +
       '</div><p class="note">' +
       Math.round(near(s, target)) +
-      text(' m to ', ' ม. ถึง') +
-      tr(target.name) +
-      ' · ' +
-      (s.visited.includes(s.goal)
-        ? text('Fire found', 'พบกองไฟแล้ว')
-        : text('Visit to unlock travel', 'ไปที่ค่ายเพื่อปลดล็อกการเดินทางด่วน')) +
+      text(' m · ', ' ม. · ') +
+      (site
+        ? gameTitle(site.game) + '<br>' + prize(site.perk)
+        : tr(target.name) +
+          ' · ' +
+          (unlocked
+            ? text('Fire found', 'พบกองไฟแล้ว')
+            : text('Visit to unlock travel', 'ไปที่ค่ายเพื่อปลดล็อกการเดินทางด่วน'))) +
       '</p>' +
       btn(
-        s.visited.includes(s.goal)
-          ? text('Travel to ', 'เดินทางไป') + tr(target.name)
-          : text('Track ', 'นำทางไป') + tr(target.name),
-        s.visited.includes(s.goal) ? 'travel' : 'close',
-        s.goal,
+        (unlocked ? text('Travel to ', 'เดินทางไป') : text('Track ', 'นำทางไป')) + tr(target.name),
+        unlocked ? 'travel' : 'close',
+        target.id,
         'gold',
       ),
     {
-      track: (i) => {
-        s.goal = i
+      track,
+      travel: (i) => travel(i, !!site),
+      camps: () => {
+        s.site = null
         mapView()
       },
-      travel,
+      sites: () => {
+        s.site = sites.find((c) => !s.relics.includes(c.perk))?.id ?? 0
+        mapView()
+      },
     },
     'worldmap',
   )
-  drawMap($('#atlas'), false)
+  $('#heading').innerHTML =
+    btn(text('Camps', 'ค่าย'), 'camps', 0, site ? 'tab' : 'tab active') +
+    btn(text('Expeditions', 'การสำรวจ'), 'sites', 0, site ? 'tab active' : 'tab')
+  const canvas = $('#atlas')
+  drawMap(canvas, false)
+  canvas.onclick = (e) => {
+    const r = canvas.getBoundingClientRect(),
+      p = {
+        x: ((e.clientX - r.left) / r.width - 0.5) * size * 2,
+        z: ((e.clientY - r.top) / r.height - 0.5) * size * 2,
+      }
+    const c = places.reduce((a, b) => (near(p, a) < near(p, b) ? a : b))
+    if (near(c, p) > 34) return
+    s.site = c.game ? c.id : null
+    if (!c.game) s.goal = c.id
+    mapView()
+  }
+}
+function expedition(o) {
+  const done = s.relics.includes(o.perk),
+    gold = done ? 15 : 65,
+    xp = done ? 15 : 85
+  const loot = '+' + gold + text(' gold', ' ทอง') + ' · +' + xp + ' XP'
+  const details = '<p><b>' + prize(o.perk) + '</b></p><p>' + loot + '</p>'
+  show(
+    o.name,
+    '<p>' +
+      gameTitle(o.game) +
+      '</p>' +
+      details +
+      btn(
+        done ? text('Play again', 'เล่นอีกครั้ง') : text('Begin expedition', 'เริ่มสำรวจ'),
+        'begin',
+        0,
+        'gold',
+      ),
+    {
+      begin: () =>
+        games[o.game](ui, () => {
+          if (!done) s.relics.push(o.perk)
+          reward(gold, xp)
+          show(
+            done ? text('Victory', 'ชนะแล้ว') : text('Relic earned', 'ได้รับของวิเศษ'),
+            details +
+              (done
+                ? ''
+                : text(
+                    '<p>Fast travel unlocked. Your relic is active.</p>',
+                    '<p>ปลดล็อกการเดินทางด่วนและเปิดใช้ของวิเศษแล้ว</p>',
+                  )) +
+              btn('Continue', 'close', 0, 'gold') +
+              btn('Map', 'map'),
+            { map: mapView },
+          )
+        }),
+    },
+  )
 }
 function reward(amt, xp) {
   s.gold += amt
@@ -490,12 +609,12 @@ const stories = () => [
     'เวลาเล่นเกมหยิบหิน ให้เหลือหินเป็นจำนวนเท่าของจำนวนสูงสุดที่หยิบได้บวกหนึ่ง เช่น ถ้าหยิบได้มากสุด 3 ก้อน ให้เหลือ 4 หรือ 8 ก้อน',
   ),
   text(
-    'The glow on the river marks three timber bridges. Or just swim.',
-    'แสงบนแม่น้ำบอกตำแหน่งสะพานไม้ทั้งสามแห่ง หรือจะว่ายข้ามไปเลยก็ได้',
+    'The glow on the river marks five timber bridges. Or just swim.',
+    'แสงบนแม่น้ำบอกตำแหน่งสะพานไม้ทั้งห้าแห่ง หรือจะว่ายข้ามไปเลยก็ได้',
   ),
   text(
-    'Each jade shard is worth eight gold. I keep mine under the chessboard.',
-    'เศษหยกแต่ละชิ้นมีค่าแปดทอง ฉันซ่อนของฉันไว้ใต้กระดานหมากรุก',
+    'A jade purse doubles the gold from each shard. I keep mine under the chessboard.',
+    'ถุงหยกทำให้ได้ทองจากเศษหยกสองเท่า ฉันซ่อนของฉันไว้ใต้กระดานหมากรุก',
   ),
   text(
     'The council left one last puzzle in the fire. Only the keeper of five seals can see it.',
@@ -508,14 +627,17 @@ function interact(o = view?.nearby) {
     toast('Move closer to a Nan, animal or jade shard.')
     return
   }
-  if (near(s, o) > o.range) {
+  if (near(s, o) > o.range && !(o.kind === 'gem' && s.relics.includes('magnet') && near(s, o) <= 7)) {
     toast(text('Get closer to ' + o.name + ' to interact.', 'เข้าไปใกล้' + tr(o.name) + 'อีกหน่อย'))
     return
   }
+  if (o.kind === 'site') return expedition(o)
   if (o.kind === 'vault') {
     if (s.vaults.includes(o.id)) return
     const type = ['echo', 'embers', 'stones', 'trail'][Math.floor(Math.random() * 4)]
-    return trial(type, ui, () => {
+    const play =
+      o.id >= 14 ? games[sites[Math.floor(Math.random() * 6)].game] : (u, win) => trial(type, u, win)
+    return play(ui, () => {
       s.vaults.push(o.id)
       reward(30, 40)
       show(
@@ -527,8 +649,9 @@ function interact(o = view?.nearby) {
   if (o.kind === 'gem') {
     if (!s.gems.includes(o.id)) {
       s.gems.push(o.id)
-      reward(8, 12)
-      toast('Jade shard · +8 gold')
+      const rich = s.gear.includes('pouch')
+      reward(rich ? 16 : 8, 12)
+      toast(rich ? text('Jade shard · +16 gold', 'เศษหยก · +16 ทอง') : 'Jade shard · +8 gold')
     }
     return
   }
@@ -546,7 +669,12 @@ function interact(o = view?.nearby) {
     return show(o.name, '<p>“' + stories()[o.c.id] + '”</p>' + btn('View journal', 'log'), {
       log: journal,
     })
-  if (o.kind === 'shop')
+  if (o.kind === 'shop') {
+    const goods = [
+      ['canteen', 95, text('Spring flask · Recover energy twice as fast', 'ขวดน้ำพุ · ฟื้นพลังเร็วขึ้นสองเท่า')],
+      ['pouch', 145, text('Jade purse · Double shard gold', 'ถุงหยก · ได้ทองจากหยกสองเท่า')],
+      ['halo', 300, text('Solar crown · Wear a floating golden halo', 'มงกุฎสุริยะ · สวมรัศมีทองลอยได้')],
+    ]
     return show(
       o.name,
       text(
@@ -565,8 +693,35 @@ function interact(o = view?.nearby) {
             : text('<p class="note">You need ', '<p class="note">ยังขาดอีก ') +
               (45 - s.gold) +
               text(' more gold.</p>', ' ทอง</p>')) +
+        goods
+          .map(([key, cost, label], i) =>
+            s.gear.includes(key)
+              ? '<p class="note">✓ ' + label + '</p>'
+              : btn(label + ' · ' + cost + text(' gold', ' ทอง'), 'gear', i),
+          )
+          .join('') +
         btn('Leave', 'close'),
       {
+        gear: (i) => {
+          const [key, cost, label] = goods[i]
+          if (s.gear.includes(key)) return
+          if (s.gold < cost) {
+            show(
+              o.name,
+              '<p>' +
+                text('You need ', 'ยังขาดอีก ') +
+                (cost - s.gold) +
+                text(' more gold.', ' ทอง') +
+                '</p>' +
+                btn('Continue', 'close'),
+            )
+            return
+          }
+          s.gold -= cost
+          s.gear.push(key)
+          close()
+          toast(label)
+        },
         buy: () => {
           s.gold -= 45
           s.boots = true
@@ -575,6 +730,7 @@ function interact(o = view?.nearby) {
         },
       },
     )
+  }
   const c = o.c,
     final = c.id === 5,
     done = final ? s.won : s.seals.includes(c.id)
@@ -623,6 +779,7 @@ function interact(o = view?.nearby) {
             if (final) s.won = true
             else s.seals.push(c.id)
           }
+          s.site = null
           s.goal = camps.find((k) => !s.seals.includes(k.id)).id
           const coins = done ? 8 : final ? 100 : 20
           reward(coins, done ? 15 : final ? 160 : 50)
@@ -647,6 +804,7 @@ function interact(o = view?.nearby) {
   )
 }
 const badges = {
+  site: 'crown',
   vault: 'crown',
   chess: 'chess-knight',
   trial: 'flame',
@@ -655,6 +813,7 @@ const badges = {
   gem: 'gem',
   pet: 'paw-print',
 }
+let lastMap = -100
 const labels = new Map()
 function hud() {
   const { camp, active, nearby } = view
@@ -671,11 +830,15 @@ function hud() {
     locTimer = setTimeout(() => ($('#location').style.opacity = 0), 2200)
   }
   if (near(s, camp) > 18) lastCamp = -1
-  const goal = camps[s.goal]
+  if (s.relics.includes('magnet')) {
+    const jade = active.find((o) => o.kind === 'gem' && near(s, o) <= 7 && !s.gems.includes(o.id))
+    if (jade) interact(jade)
+  }
+  const goal = sites[s.site] || camps[s.goal]
   const angle = atan2(goal.x - s.x, s.z - goal.z) + s.yaw - PI / 2
   $('#arrow').style.rotate = angle + 'rad'
   $('#aim').textContent =
-    near(s, goal) < 12
+    near(s, goal) < 12 && !goal.game
       ? s.won
         ? tr('Keeper of the Vale')
         : tr(goal.nan) + ' · ' + s.seals.length + text('/5 seals', '/5 ตรา')
@@ -687,6 +850,7 @@ function hud() {
   $('#verb').textContent = tr(
     nearby
       ? {
+          site: text('Play', 'เล่น'),
           vault: 'Unlock',
           chess: 'Play chess',
           pet: 'Befriend',
@@ -723,7 +887,10 @@ function hud() {
     el.style.left = x + 'px'
     el.style.top = y + 'px'
   }
-  drawMap($('#mini canvas'), true)
+  if (performance.now() - lastMap > 70) {
+    drawMap($('#mini canvas'), true)
+    lastMap = performance.now()
+  }
 }
 const held = (...k) => +k.some((a) => keys.has(a))
 function frame(now) {
@@ -849,7 +1016,9 @@ on('#play', async () => {
     $('#hud').hidden = false
     close()
     if (!storage) toast('Saving unavailable on this device.')
-    else if (!s.seals.length) toast('Approach Warden Nan by the fire.')
+    else if (!s.relics.length && s.site === null)
+      toast(text('Map → Expeditions · Find six relics', 'แผนที่ → การสำรวจ · ตามหาของวิเศษหกชิ้น'))
+    else if (!s.seals.length && s.site === null) toast('Approach Warden Nan by the fire.')
   } catch (err) {
     console.error(err)
     show(
