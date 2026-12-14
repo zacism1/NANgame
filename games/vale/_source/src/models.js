@@ -13,8 +13,7 @@ export function paint(color) {
   if (color.isMaterial) return color
   return cached(materials, color, () => new T.MeshStandardMaterial({ color, roughness: 0.75 }))
 }
-export const glow = (color) =>
-  cached(materials, 'glow' + color, () => new T.MeshBasicMaterial({ color }))
+export const glow = (color) => cached(materials, 'glow' + color, () => new T.MeshBasicMaterial({ color }))
 export function put(parent, obj, x = 0, y = 0, z = 0) {
   obj.position.set(x, y, z)
   parent.add(obj)
@@ -52,11 +51,14 @@ export function cylinder(p, m, x, y, z, top, base, h, n = 16) {
     z,
   )
 }
+const textures = new Map()
 export function loadTex(file) {
+  if (textures.has(file)) return textures.get(file)
   const tex = new T.Texture(imageFor(file))
   tex.needsUpdate = true
   tex.colorSpace = T.SRGBColorSpace
   tex.anisotropy = 4
+  textures.set(file, tex)
   return tex
 }
 
@@ -249,9 +251,9 @@ export function headModel(n) {
   return heads[n].clone()
 }
 
-function fabric(color) {
+export function weave() {
   // The same weave works for every uniform tint.
-  const map = cached(materials, 'weave', () => {
+  return cached(materials, 'weave', () => {
     const c = document.createElement('canvas')
     c.width = c.height = 256
     const ctx = c.getContext('2d')
@@ -272,6 +274,9 @@ function fabric(color) {
     texture.colorSpace = T.SRGBColorSpace
     return texture
   })
+}
+function fabric(color) {
+  const map = weave()
   return cached(
     materials,
     'fabric' + color,
@@ -339,24 +344,38 @@ export function character(n) {
   box(body, 0x121b24, 0, 0.776, 0, 0.59, 0.108, 0.407, 0.045)
   box(body, metal, 0, 0.781, 0.212, 0.124, 0.077, 0.028, 0.012)
   const legs = [],
-    arms = []
+    arms = [],
+    knees = []
   for (const s of [-1, 1]) {
     const leg = group(root, s * 0.154, 0.754, 0)
     legs.push(leg)
-    cylinder(leg, trim, 0, -0.298, 0, 0.144, 0.102, 0.609).scale.z = 1.16
-    oval(leg, trim, 0, -0.051, 0, 0.144, 0.116, 0.158)
-    if (n) {
-      box(leg, 0x192027, 0, -0.352, 0.124, 0.166, 0.173, 0.065, 0.032)
-      box(leg, 0x2c353c, 0, -0.354, 0.161, 0.115, 0.111, 0.018, 0.009)
-      cylinder(leg, 0x121b24, 0, -0.549, 0, 0.113, 0.113, 0.176).scale.z = 1.15
-      box(leg, 0x121b24, 0, -0.734, 0.045, 0.252, 0.044, 0.409, 0.021)
+    const shin = group(leg, 0, -0.335, 0)
+    knees.push(shin)
+    const leather = n ? 0x241c1d : 0x582b14,
+      bronze = 0xc4833c
+    oval(leg, trim, 0, -0.14, 0, 0.148, 0.239, 0.16)
+    cylinder(leg, trim, 0, -0.219, 0, 0.144, 0.116, 0.243).scale.z = 1.16
+    oval(shin, trim, 0, -0.022, 0, 0.12, 0.137, 0.134)
+    cylinder(shin, leather, 0, -0.184, 0, 0.126, 0.102, 0.245).scale.z = 1.1
+    for (const dy of [-0.083, -0.233]) {
+      cylinder(shin, dy === -0.083 ? 0x77472a : leather, 0, dy, 0, 0.134, 0.131, 0.045).scale.z = 1.14
+      box(shin, bronze, s * 0.089, dy, 0.101, 0.049, 0.033, 0.031)
     }
-    box(leg, 0x13181e, 0, -0.658, 0.054, 0.24, 0.185, 0.41, 0.055)
-    box(leg, cloth, s * 0.136, -0.254, 0, 0.035, 0.201, 0.243, 0.015)
+    oval(shin, leather, 0, -0.305, 0.071, 0.128, 0.107, 0.213)
+    box(shin, 0x19191d, 0, -0.385, 0.053, 0.255, 0.062, 0.417, 0.025)
+    box(leg, leather, s * 0.128, -0.173, -0.021, 0.084, 0.18, 0.212, 0.024)
+    box(leg, bronze, s * 0.136, -0.14, -0.131, 0.053, 0.032, 0.013)
     const arm = group(body, s * 0.361, 1.27, 0)
     arms.push(arm)
     oval(arm, cloth, 0, -0.145, 0, 0.114, 0.244, 0.139)
     cylinder(arm, trim, 0, -0.286, 0, 0.104, 0.092, 0.068).scale.z = 1.12
+    const enamel = n ? [0, 0x156264, 0x6d2243, 0x264671, 0x444078][n] : 0x3a4541
+    // Layered enamel, leather and gold shoulders with a matching collar clasp.
+    oval(arm, bronze, s * 0.025, -0.017, 0, 0.156, 0.142, 0.194)
+    oval(arm, enamel, s * 0.029, -0.004, 0, 0.155, 0.139, 0.19)
+    for (let j = -1; j <= 1; j++)
+      oval(arm, 0xffd786, s * (0.149 - 0.014 * Math.abs(j)), 0.067, 0.076 * j, 0.02, 0.018, 0.021)
+    cylinder(arm, bronze, 0, -0.208, 0, 0.118, 0.114, 0.024)
     const lower = group(arm, 0, -0.35, 0)
     lower.rotation.x = n ? (s < 0 ? -1.23 : -0.45) : -0.32
     oval(lower, cloth, 0, -0.126, 0, 0.088, 0.198, 0.098)
@@ -366,7 +385,14 @@ export function character(n) {
     box(body, cloth, s * 0.184, 1.067, 0.18, 0.163, 0.158, 0.033, 0.012)
     box(body, trim, s * 0.184, 1.12, 0.202, 0.167, 0.048, 0.026, 0.009)
     box(body, trim, s * 0.312, 1.368, 0, 0.153, 0.032, 0.216, 0.009).rotation.z = -s * 0.16
+    cylinder(lower, leather, 0, -0.182, 0, 0.104, 0.091, 0.148)
+    for (const v of [-0.107, -0.235]) cylinder(lower, bronze, 0, v, 0, 0.106, 0.101, 0.02)
     if (n) {
+      box(body, 0xbd7b2e, s * 0.1, 1.278, 0.25, 0.029, 0.246, 0.044).rotation.z = -s * 0.86
+      if (s === 1) {
+        oval(body, 0xf1b04e, 0, 1.206, 0.258, 0.069, 0.087, 0.036)
+        oval(body, 0x35d5ba, 0, 1.21, 0.285, 0.045, 0.065, 0.018)
+      }
       for (let i = 0; i < 3; i++)
         box(body, metal, s * (0.287 + i * 0.025), 1.389 - i * 0.004, 0, 0.011, 0.01, 0.164)
       box(body, 0x141a21, s * 0.201, 0.796, 0.199, 0.094, 0.151, 0.062, 0.016)
@@ -403,5 +429,5 @@ export function character(n) {
     oval(body, 0xa57434, 0.178, 1.186, 0.235, 0.031, 0.031, 0.01)
   }
   for (let i = 0; i < 4; i++) oval(body, metal, 0, 0.897 + 0.109 * i, 0.236, 0.012, 0.012, 0.006)
-  return { root, head, body, legs, arms }
+  return { root, head, body, legs, arms, knees }
 }

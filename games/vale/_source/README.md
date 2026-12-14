@@ -12,9 +12,21 @@ Chess Nan sits at a table beside each campfire. Play White for 60 gold on a win 
 
 Progress and chess moves are stored in localStorage on this browser. A trial in progress restarts when you leave it. Start over in the pause menu clears this game's progress after confirmation.
 
+## Graphics
+
+Pause → Graphics switches between Auto, High detail and Performance in English or Thai. This browser remembers the choice in `vale-graphics`, independently of the adventure save.
+
+- Auto starts with a 1.75 megapixel budget. It reduces resolution, shadow cost and draw distance when performance stays below 40 fps over a 2.25 second window. Three consecutive windows above 54 fps restore one level of detail. Touch screens start without dynamic shadow maps.
+- High detail uses the farthest view, a 1536 pixel shadow map and up to 3.4 megapixels. At standard desktop pixel density it can render at 1.25× and scale down for sharper edges.
+- Performance uses a shorter view and up to 0.85 megapixels. Contact shadows and painted light remain active.
+
+The foliage and decorative textures add about 1.15 MiB on first entering the world. Curved leaf clusters sway in a vertex shader. The renderer shares terrain grid samples with contact shadows, streams nearby scenery and combines clothing and equipment by animated joint.
+
+Run `node tests/adaptive.mjs` for synthetic frame pacing tests, then `node tests/graphics.mjs` after building for Chrome and touch WebKit checks. Run `SHOTS=auto node tests/profile.mjs` and `MODE=quality SHOTS=high node tests/profile.mjs` separately to compare the same 1280 × 800 route. These short samples measure local browser frame intervals after startup. Hardware, screen size and thermal limits affect results.
+
 ## Development
 
-From this directory run `npm ci` and `npm run dev`. Run `npm run build` to generate a static site with relative URLs. Three.js loads on entering the world. Geometry is generated locally in batches with distance culling. Touch devices skip dynamic shadow maps and the renderer can lower resolution on slower devices.
+From this directory run `npm ci` and `npm run dev`. Run `npm run build` to generate a static site with relative URLs. Three.js loads on entering the world. Geometry is generated locally in batches with distance culling.
 
 Install Google Chrome and run `npx playwright install webkit` once. Run `npm test` after building to exercise the production output in WebKit and Chrome. The tests use fresh browser profiles and staged saves to reach encounters. Run `node tests/look.mjs title '#play' @4000 camp` for screenshots. Set WEBKIT=1 for touch mode or URL to use a hosted build.
 

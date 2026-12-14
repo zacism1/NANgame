@@ -1,3 +1,5 @@
+import { waterfall } from './waterfall.js'
+import { graphics } from './graphics.js'
 import { campfire } from './surfaces.js'
 import { batch } from './batch.js'
 import * as T from 'three'
@@ -40,18 +42,8 @@ export function world(canvas, s) {
   const lastLight = new T.Vector3(0, -100, 0)
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(54, 1, 0.08, 540)
-  let quality = touch ? 1 : 1.35
-  function resize() {
-    cam.aspect = innerWidth / innerHeight
-    cam.fov = cam.aspect < 0.9 ? 69 : 54
-    cam.updateProjectionMatrix()
-    renderer.setPixelRatio(min(quality, devicePixelRatio))
-    renderer.setSize(innerWidth, innerHeight, false)
-  }
-  resize()
-  window.addEventListener('resize', resize)
   scene.background = new T.Color(0xffefba)
-  scene.fog = new T.FogExp2(0xbcdac5, 0.0126)
+  scene.fog = new T.FogExp2(0x9ac7b6, 0.0145)
   const sky = new T.Mesh(
     new T.SphereGeometry(435, 32, 24),
     new T.ShaderMaterial({
@@ -59,19 +51,25 @@ export function world(canvas, s) {
       depthWrite: false,
       vertexShader:
         'varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `varying vec3 v; void main(){vec3 dir=normalize(v);float sun=max(0.,dot(dir,normalize(vec3(.52,.38,-1.))));gl_FragColor=vec4(mix(vec3(.84,.95,.8),vec3(.08,.5,.91),smoothstep(-.09,.6,dir.y))+vec3(1.,.65,.22)*pow(sun,10.)+pow(sun,700.),1.);
+      fragmentShader: `varying vec3 v; void main(){vec3 dir=normalize(v);float sun=max(0.,dot(dir,normalize(vec3(.52,.38,-1.))));
+ float ridge=.115+.04*sin(dir.x*24.)+.031*cos(dir.z*18.)+.006*sin(dir.x*132.);
+ float cloud=sin(dir.z*38.+sin(dir.x*18.))*cos(dir.y*33.+dir.x*4.);
+ vec3 blue=mix(vec3(.97,.85,.57),vec3(.047,.45,.77),smoothstep(.02,.51,dir.y));
+ blue=mix(blue,vec3(.93,.94,.8),smoothstep(.12,.74,cloud)*.28);
+ gl_FragColor=vec4(mix(vec3(.29,.56,.5),blue,smoothstep(ridge-.003,ridge+.003,dir.y))+vec3(1.,.65,.22)*pow(sun,13.)+pow(sun,700.),1.);
  #include <colorspace_fragment>
  }`,
     }),
   )
   scene.add(sky)
-  const light = new T.DirectionalLight(0xffdea1, 2.45)
+  const light = new T.DirectionalLight(0xffdd9c, 2.86)
   light.castShadow = true
   light.shadow.mapSize.set(1024, 1024)
   Object.assign(light.shadow.camera, { left: -21, right: 21, top: 21, bottom: -21, near: 1, far: 100 })
   light.shadow.normalBias = 0.025
   light.shadow.bias = -0.00033
-  scene.add(light, light.target, new T.HemisphereLight(0xfff6ed, 0x8ea1b5, 1.58))
+  scene.add(light, light.target, new T.HemisphereLight(0xfff6ee, 0x7fa0b1, 1.36))
+  const settings = graphics(renderer, cam, touch, light, lastLight)
   const { stream, blocks, terrain, sea, time, crab } = scenery(scene)
   const hero = explorer(),
     actors = [],
@@ -124,6 +122,7 @@ export function world(canvas, s) {
       for (const l of model.legs) {
         l.position.y -= 0.17
         l.rotation.x = -1.24
+        model.knees[model.legs.indexOf(l)].rotation.x = 0.82
       }
     }
     actors.push(model)
@@ -172,10 +171,36 @@ export function world(canvas, s) {
     sprite.position.y = 1
     sprite.scale.setScalar(4)
     f.add(sprite)
+    if (id !== 5)
+      for (const sign of [-1, 1]) {
+        const bulb = new T.Sprite(aura)
+        bulb.scale.setScalar(2.15)
+        bulb.position.set(sign * 3.92, 2.4, -3.18)
+        f.add(bulb)
+      }
     fires.push(f)
   }
   beachTables.forEach((table, i) => npc(table, i + 1, 0, -0.85, 0, i !== 0, 'beach', table.name))
-  const crystal = new T.OctahedronGeometry(1)
+  const jewelCache = new Map()
+  function jewel(color) {
+    if (!jewelCache.has(color))
+      jewelCache.set(
+        color,
+        new T.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: 0.42,
+          roughness: 0.16,
+          metalness: 0.24,
+          flatShading: true,
+        }),
+      )
+    return jewelCache.get(color)
+  }
+  const crystal = new T.LatheGeometry(
+    [new T.Vector2(0, -1), new T.Vector2(0.76, -0.22), new T.Vector2(0.76, 0.22), new T.Vector2(0, 1)],
+    6,
+  )
   const beacon = mesh(scene, crystal, glow(0x37ffef), 0, 24, -238)
   beacon.scale.set(3.2, 6, 3.2)
   for (let i = 0; i < 102; i++) {
@@ -220,14 +245,14 @@ export function world(canvas, s) {
     if (i >= 96 && abs(x) < 235 && abs(z) < 235) continue
     if (beachTables.some((c) => near(c, { x, z }) < 5)) continue
     if (floor(x, z) < 0 || blocks.some((b) => near(b, { x, z }) < b.r + 1)) continue
-    const ob = mesh(scene, crystal, glow(0x51ffea), x, floor(x, z) + 1, z)
+    const ob = mesh(scene, crystal, jewel(0x51ffea), x, floor(x, z) + 1, z)
     ob.scale.set(0.35, 0.68, 0.35)
     const gem = { x, z, ob, id: i, kind: 'gem', name: 'Jade shard', height: 2.15, range: 2.9 }
     gems.push(gem)
     encounters.push(gem)
   }
   const treasures = vaults.map((v) => {
-    const o = mesh(scene, crystal, glow(0xffbd35), v.x, floor(v.x, v.z) + 1.64, v.z)
+    const o = mesh(scene, crystal, jewel(0xffbd35), v.x, floor(v.x, v.z) + 1.64, v.z)
     o.scale.set(0.45, 0.65, 0.45)
     return { ...v, kind: 'vault', name: 'Sun vault', height: 2.9, range: 3.4, ob: o }
   })
@@ -237,7 +262,7 @@ export function world(canvas, s) {
     const ob = mesh(
       scene,
       crystal,
-      glow([0x49ffca, 0xff8d47, 0x5bdfff, 0xffb128, 0xffefa1, 0xec97ff][id]),
+      jewel([0x49ffca, 0xff8d47, 0x5bdfff, 0xffb128, 0xffefa1, 0xec97ff][id]),
       x,
       5.5,
       z,
@@ -267,21 +292,10 @@ export function world(canvas, s) {
     }),
   )
   scene.add(motes)
-  const mist = group(scene, camps[1].x, 3.5, camps[1].z - 12)
-  for (let j = 0; j < 55; j++) {
-    const streak = mesh(
-      mist,
-      crystal,
-      glow(j % 3 ? 0x7ceafa : 0xcfffff),
-      rng() * 5.4 - 2.7,
-      0,
-      rng() * 0.24 - 0.21,
-    )
-    streak.scale.set(0.047 + rng() * 0.11, 1.5 * rng() + 0.34, 0.1)
-  }
-  const tideMist = mist.clone()
-  tideMist.position.set(sites[2].x, 3.5, sites[2].z - 5.2)
-  scene.add(tideMist)
+  const cascades = [
+    waterfall(scene, time, camps[1].x, 3.53, camps[1].z - 12.1, 6.3, 10.13),
+    waterfall(scene, time, sites[2].x, 3.51, sites[2].z - 5.01, 7.68, 6.45),
+  ]
   const glints = new T.BufferGeometry(),
     gp = []
   for (let i = 0; i < 900; i++) gp.push(rng() * 520 - 260, 0.06, -79 + rng() * 60 - 30)
@@ -290,31 +304,23 @@ export function world(canvas, s) {
   scene.add(points)
   let t = 0,
     step = 0,
-    pitch = 0.36,
+    pitch = 0.3,
     zoom = 6.6,
     yaw = s.yaw || 0,
     facing = yaw + PI
-  window.addEventListener('resize', () => renderer.render(scene, cam))
+  const redraw = () => renderer.render(scene, cam)
+  window.addEventListener('resize', redraw)
   const point = new T.Vector3(),
     focus = new T.Vector3(),
     desired = new T.Vector3()
-  let frames = 0,
-    elapsed = 0
   function update(dt, motion) {
     t += dt
     time.value = t
     crab(t, s)
-    const obstacles = stream(s)
-    frames++
-    elapsed += dt
-    if (elapsed > 3) {
-      if (frames / elapsed < 34 && quality > 0.7) {
-        quality = max(0.7, quality - 0.2)
-        resize()
-      }
-      frames = 0
-      elapsed = 0
-    }
+    settings.sample(dt)
+    scene.fog.density = [0.022, 0.018, 0.0145, 0.013][settings.tier]
+    const tier = settings.tier
+    const obstacles = stream(s, tier)
     yaw += motion.turn * dt * 2.1 - motion.dx * 0.005
     pitch = clamp(pitch + motion.dy * 0.004, 0.12, 1.12)
     zoom = clamp(zoom + motion.zoom, 3.3, 12)
@@ -361,10 +367,16 @@ export function world(canvas, s) {
     const angle = hero.root.rotation.y
     hero.root.rotation.y += atan2(sin(facing - angle), cos(facing - angle)) * min(1, dt * 17)
     hero.body.position.y = abs(walk) * 0.077 + 0.018 * sin(t * 3)
-    hero.body.rotation.x = run ? 0.18 : 0.04
+    hero.body.rotation.x = run ? 0.125 : 0.024
+    hero.body.rotation.y = walk * 0.11
+    hero.body.rotation.z = walk * 0.029
     hero.legs.forEach((l, i) => {
-      l.rotation.x = walk * (i ? 1 : -1) * 0.76
-      hero.arms[i].rotation.x = -l.rotation.x * 0.79 - 0.12
+      const phase = step + i * PI
+      const bend = speed * (0.13 + max(0, cos(phase)) * (run ? 1.05 : 0.66))
+      hero.knees[i].rotation.x = bend
+      l.rotation.x = sin(phase) * speed * (run ? 0.76 : 0.54) - 0.36 * bend
+      hero.arms[i].rotation.x = -sin(phase) * speed * (run ? 0.79 : 0.49) - 0.13
+      hero.arms[i].rotation.z = (i ? 1 : -1) * (0.09 + 0.05 * abs(walk))
     })
     const camp = camps.reduce((a, c) => (near(c, s) < near(a, s) ? c : a))
     for (const spot of landmarks) {
@@ -388,7 +400,7 @@ export function world(canvas, s) {
       companion.legs.forEach((wing, i) => (wing.rotation.z = (i ? 1 : -1) * sin(t * 10) * 0.73))
     }
     for (const [i, m] of actors.entries()) {
-      m.root.visible = near(s, m.root.position) < 37
+      m.root.visible = near(s, m.root.position) < [19, 26, 32, 40][tier]
       if (!m.root.visible) continue
       m.head.rotation.y = sin(t * 0.95 + i) * 0.33
       m.body.rotation.z = sin(t * 1.8 + i) * 0.028
@@ -406,11 +418,7 @@ export function world(canvas, s) {
           }
         })
     })
-    for (const spray of [mist, tideMist]) {
-      spray.visible = near(spray.position, s) < 80
-      const h = spray === mist ? 10 : 6
-      if (spray.visible) spray.children.forEach((p, i) => (p.position.y = h - ((t * 7 + i * 0.618) % h)))
-    }
+    for (const spray of cascades) spray.visible = near(spray.position, s) < 74
     for (const g of treasures) {
       g.ob.visible = !s.vaults.includes(g.id) && near(g, s) < 78
       if (!g.ob.visible) continue
@@ -424,7 +432,7 @@ export function world(canvas, s) {
     sea.position.y = 0.032 * sin(t * 1.3)
     for (const a of animals) {
       const { root, legs, body } = a.model
-      root.visible = (s.x - a.bx) ** 2 + (s.z - a.bz) ** 2 < 43 ** 2
+      root.visible = (s.x - a.bx) ** 2 + (s.z - a.bz) ** 2 < [23, 29, 37, 45][tier] ** 2
       if (!root.visible) continue
       const flying = a.type === 2,
         delta = t * 0.39 + a.id
@@ -509,12 +517,14 @@ export function world(canvas, s) {
   }
   return {
     update,
+    graphics: settings,
+    redraw,
     project,
     terrain,
     gems,
     turn(a) {
       yaw = a
-      pitch = 0.36
+      pitch = 0.3
       zoom = 6.6
     },
     renderer,

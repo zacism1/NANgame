@@ -5,15 +5,18 @@ import { loadTex } from './models.js'
 // Explicit derivatives keep mip selection stable over the folds.
 const grain = `
 uniform sampler2D surfaces;
+uniform sampler2D canopy;
 varying vec3 worldPt;
 vec3 sampleTile(vec2 p, vec2 offset) {
  vec2 uv = .012 + .476 * abs(fract(.5*p)*2.-1.);
  return textureGrad(surfaces,offset+uv,dFdx(p)*.476,dFdy(p)*.476).rgb;
 }
 `
+let canopy
 function detail(material, atlas, body) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.surfaces = { value: atlas }
+    shader.uniforms.canopy = { value: canopy }
     shader.vertexShader =
       'varying vec3 worldPt;\n' +
       shader.vertexShader.replace(
@@ -33,6 +36,7 @@ function detail(material, atlas, body) {
   return material
 }
 export function surfaces(tex, props) {
+  canopy = loadTex('botany')
   const atlas = loadTex('forest')
   atlas.colorSpace = T.NoColorSpace
   atlas.anisotropy = 2
@@ -59,6 +63,9 @@ export function surfaces(tex, props) {
  vec3 sand=vec3(1.,.73,.38)*(.52+.57*soil.r+.045*lightPatch);
  sand*=mix(vec3(.57,.69,.69),vec3(1.),smoothstep(.1,1.,worldPt.y));
  diffuseColor.rgb=mix(diffuseColor.rgb,sand,beach);
+ vec2 leaves=.515+.46*abs(fract(at*.043)*2.-1.);
+ float shade=texture2D(canopy,leaves,1.4).a;
+ diffuseColor.rgb*=mix(vec3(1.05,1.015,.95),vec3(.58,.72,.81),shade*(.58+.23*lightPatch)*(1.-.78*beach));
  diffuseColor.rgb*=mix(vec3(.42,.61,.55),vec3(1.),smoothstep(-.3,1.1,worldPt.y));
  `,
   )
@@ -92,7 +99,8 @@ export function surfaces(tex, props) {
  if(depth>-.4){
   float line=depth+.18*a+.1*b+.38*sin(seconds*1.75+pos.x*.5);
   float wave=1.-smoothstep(.05,.44,abs(line-1.4-.65*sin(seconds*1.5)));
-  diffuseColor.rgb+=vec3(0.,.45,.52)*(1.-smoothstep(0.,22.,depth))+.76*(1.-smoothstep(.1,.7,line))+.43*wave;
+  diffuseColor.rgb=mix(vec3(.009,.29,.29),vec3(.003,.078,.19),smoothstep(0.,17.,depth))+.015*(a+b)+.76*(1.-smoothstep(.1,.7,line))+.43*wave+.22*sheen;
+  diffuseColor.rgb+=.16*pow(max(0.,.5+.5*a*b),9.);
  }
  `,
       )

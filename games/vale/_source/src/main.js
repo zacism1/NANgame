@@ -1,3 +1,4 @@
+import { graphicsMenu, graphicsLabel } from './graphics.js'
 import { gamesJournal } from './festival.js'
 import { beachGame } from './beach.js'
 import { journalCards, openCards, unlockBanner } from './cards.js'
@@ -281,6 +282,7 @@ function pause() {
           )) +
       '</p>' +
       btn('Resume', 'close', 0, 'gold') +
+      btn(text('Graphics', 'กราฟิก') + ' · ' + graphicsLabel(world.graphics.mode), 'graphics') +
       btn('View journal', 'log') +
       btn('How to play', 'help') +
       btn(muted ? 'Sound off' : 'Sound on', 'sound') +
@@ -289,6 +291,7 @@ function pause() {
       btn('Start over', 'reset'),
     {
       help,
+      graphics: () => graphicsMenu(world, ui),
       log: journal,
       sound: () => {
         toggleSound()
