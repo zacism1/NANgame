@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 100 192 256" preserveAspectRatio="none">
+  <defs>
+    <filter id="soft" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+  <!-- Keep the original hairline, jaw outline, ears, collar and earrings. -->
+  <path fill="white" filter="url(#soft)" d="
+    M 115 190
+    C 121 153 145 130 182 126
+    Q 212 119 223 134
+    Q 238 153 251 185
+    Q 264 211 270 243
+    Q 272 270 257 286
+    C 236 317 223 335 202 337
+    C 179 338 153 311 138 293
+    C 111 263 109 218 115 190 Z"/>
+</svg>

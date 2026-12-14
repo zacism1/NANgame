@@ -18,13 +18,25 @@ try {
   await p.waitForFunction(() => document.querySelector('#embers').width > 300)
   await p.evaluate(async () => {
     await document.fonts.ready
-    await document.querySelector('.painting').decode()
+    await Promise.all([...document.querySelectorAll('.title-art img')].map((img) => img.decode()))
     for (const file of ['suncrest.svg', 'portal.svg']) {
       const img = new Image()
       img.src = './assets/' + file
       await img.decode()
     }
   })
+  const portrait = async () => {
+    const art = await p.locator('.painting').boundingBox()
+    const face = await p.locator('.title-face').boundingBox()
+    assert.ok(face && art)
+    assert.ok(Math.abs((face.x - art.x + face.width / 2) / art.width - 1440 / 1672) < 0.001)
+    assert.ok(Math.abs((face.y - art.y + face.height / 2) / art.height - 372 / 941) < 0.001)
+    assert.notEqual(
+      await p.locator('.title-face').evaluate((el) => getComputedStyle(el).maskImage),
+      'none',
+    )
+  }
+  await portrait()
   await p.screenshot({ path: 'test-output/temple-menu.jpg', quality: 96 })
   const sample = () => p.locator('#embers').evaluate((c) => c.toDataURL())
   const first = await sample()
@@ -46,6 +58,7 @@ try {
   await p.emulateMedia({ reducedMotion: 'no-preference' })
   await p.setViewportSize({ width: 390, height: 844 })
   await p.waitForTimeout(450)
+  await portrait()
   await p.screenshot({ path: 'test-output/temple-phone.jpg', quality: 94 })
   await p.click('#help')
   await p.click('#close')

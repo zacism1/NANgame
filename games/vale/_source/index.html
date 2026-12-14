@@ -10,18 +10,29 @@
     <link rel="icon" href="data:," />
     <title>Embervale · NAN Arcade</title>
     <link rel="preload" href="./assets/dawn.webp" as="image" />
+    <link rel="preload" href="./assets/nan-dawn.webp" as="image" />
   </head>
   <body>
     <canvas id="game"></canvas>
     <section id="title">
-      <img
-        class="painting"
-        src="./assets/dawn.webp"
-        width="1672"
-        height="941"
-        alt="Zac and Nan at the Temple of Dawn"
-        fetchpriority="high"
-      />
+      <div class="title-art">
+        <img
+          class="painting"
+          src="./assets/dawn.webp"
+          width="1672"
+          height="941"
+          alt="Zac and Nan at the Temple of Dawn"
+          fetchpriority="high"
+        />
+        <img
+          class="title-face"
+          src="./assets/nan-dawn.webp"
+          width="628"
+          height="836"
+          alt=""
+          fetchpriority="high"
+        />
+      </div>
       <canvas id="embers" aria-hidden="true"></canvas>
       <a class="back" href="../../"><i data-lucide="arrow-left"></i> NAN Arcade</a>
       <div class="language" role="group" aria-label="Language">
