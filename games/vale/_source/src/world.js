@@ -1,9 +1,11 @@
+import { glade } from './glade.js'
 import { waterfall } from './waterfall.js'
 import { graphics } from './graphics.js'
 import { campfire } from './surfaces.js'
 import { batch } from './batch.js'
 import * as T from 'three'
-import { character, mesh, glow, group, oval } from './models.js'
+import { character } from './wardrobe.js'
+import { mesh, glow, group, oval } from './models.js'
 import { scenery } from './scenery.js'
 import { animal, explorer } from './creatures.js'
 import {
@@ -71,6 +73,7 @@ export function world(canvas, s) {
   scene.add(light, light.target, new T.HemisphereLight(0xfff6ee, 0x7fa0b1, 1.36))
   const settings = graphics(renderer, cam, touch, light, lastLight)
   const { stream, blocks, terrain, sea, time, crab } = scenery(scene)
+  const clearing = glade(scene, time)
   const hero = explorer(),
     actors = [],
     fires = [],
@@ -113,18 +116,10 @@ export function world(canvas, s) {
   function npc(c, type, dx, dz, rot, seat, kind, name) {
     const x = c.x + dx,
       z = c.z + dz,
-      model = character(type)
-    mount(model, 'nan' + type)
+      model = character(type, kind, seat)
+    mount(model, [kind, type, seat].join('-'))
     model.root.position.set(x, floor(x, z), z)
     model.root.rotation.y = rot
-    if (seat) {
-      model.body.position.y = -0.17
-      for (const l of model.legs) {
-        l.position.y -= 0.17
-        l.rotation.x = -1.24
-        model.knees[model.legs.indexOf(l)].rotation.x = 0.82
-      }
-    }
     actors.push(model)
     blocks.push({ x, z, r: 0.3 })
     if (kind)
@@ -160,9 +155,9 @@ export function world(canvas, s) {
   })
   for (const c of camps) {
     const { x, z, id } = c
-    npc(c, 1 + (id % 4), -1.65, 1.43, 0.84, false, 'trial', c.nan)
+    npc(c, 1 + (id % 4), -2.64, 1.65, 0.58, false, 'trial', c.nan)
     npc(c, 2, 1.76, -1.35, -0.86, true, 'shop', 'Merchant Nan')
-    npc(c, 4, -1.76, -1.35, 0.84, true, 'story', 'Nan the Bard')
+    npc(c, 4, -1.76, -1.35, 0.58, true, 'story', 'Nan the Bard')
     npc(c, 3, 4, 0.73, 0, true, 'chess', 'Chess Nan')
     const f = group(scene, x, floor(x, z), z)
     mesh(f, flame, fireMat, 0, 1.14, 0)
@@ -174,9 +169,13 @@ export function world(canvas, s) {
     if (id !== 5)
       for (const sign of [-1, 1]) {
         const bulb = new T.Sprite(aura)
-        bulb.scale.setScalar(2.15)
+        bulb.scale.setScalar(2.36)
         bulb.position.set(sign * 3.92, 2.4, -3.18)
         f.add(bulb)
+        const core = new T.Sprite(aura)
+        core.position.copy(bulb.position)
+        core.scale.set(0.83, 1.05, 1)
+        f.add(core)
       }
     fires.push(f)
   }
@@ -320,6 +319,7 @@ export function world(canvas, s) {
     settings.sample(dt)
     scene.fog.density = [0.022, 0.018, 0.0145, 0.013][settings.tier]
     const tier = settings.tier
+    clearing(s, tier)
     const obstacles = stream(s, tier)
     yaw += motion.turn * dt * 2.1 - motion.dx * 0.005
     pitch = clamp(pitch + motion.dy * 0.004, 0.12, 1.12)
@@ -404,7 +404,9 @@ export function world(canvas, s) {
       if (!m.root.visible) continue
       m.head.rotation.y = sin(t * 0.95 + i) * 0.33
       m.body.rotation.z = sin(t * 1.8 + i) * 0.028
-      m.arms[0].rotation.x = -0.42 + 0.34 * sin(2 * t + i)
+      m.arms[0].rotation.x = (m.seated ? -0.23 : -0.19) + (m.seated ? 0.11 : 0.21) * sin(1.5 * t + i)
+      m.arms[1].rotation.x = (m.seated ? -0.34 : -0.07) + 0.12 * cos(1.3 * t + i)
+      m.body.position.y = (m.seated ? -0.17 : 0) + 0.009 * sin(t * 2 + i)
     }
     firelight.position.set(camp.x, 5, camp.z)
     firelight.intensity = 13 + 2 * sin(t * 13)

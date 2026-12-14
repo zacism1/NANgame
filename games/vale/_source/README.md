@@ -4,7 +4,7 @@ A single-player WebGL 2 adventure for the [NAN Arcade](https://zacism1.github.io
 
 ## Playing
 
-Move with WASD or the left thumbstick. Turn with the arrow keys or drag the camera. Scroll to zoom. Hold Shift or the footprint button to sprint. Walk up to Warden Nan and press E, use the action button or tap her name. M opens the map and J opens the journal. Press Escape to close a window or pause the game.
+Move with WASD or the left thumbstick. Turn with the arrow keys or drag the camera. Scroll to zoom. Hold Shift or the footprint button to sprint. Walk up to Guardian Nan and press E, use the action button or tap her name. M opens the map and J opens the journal. Press Escape to close a window or pause the game.
 
 Win a seal from each of the five keepers and take all five to the Elder at the Temple of Dawn. Gold diamonds mark 30 optional vaults with randomized trials. Find jade shards and befriend animals for extra gold. Merchant Nan sells trail boots, a stamina flask, a purse that doubles jade income and a glowing crown. Return to any discovered camp from the map. Use Return to camp in the pause menu if you get stuck.
 
@@ -73,3 +73,9 @@ Choose Map → Cove and head east from Cinder Hollow for 80 m. Visiting unlocks 
 | Reef Pairs | 20 gold, 25 XP | Match six pairs by rank in ten turns. |
 
 Play again after a result for another round. Repeated wins earn the listed payout. The beach games reset when closed. Only chess stores unfinished rounds. Run `node tests/island.mjs` after building for the route, first wins, repeated rewards, restarting chess, bonus, journal and card export tests.
+
+## Character art
+
+Character faces come from the original cast. Role, fabric and pose are chosen separately in `src/wardrobe.js`. Keep the role and pose in the batch cache key when adding another costume. Sunbeams and butterflies share the existing world clock. Performance mode skips both effects.
+
+Run `node tests/wardrobe.mjs` to see the six models from three angles. Use `PORTRAITS=1 node tests/wardrobe.mjs` to regenerate the dialogue portraits before rebuilding when the models change. After building, run `node tests/dialogue.mjs` to check the portraits at camp in English and Thai.

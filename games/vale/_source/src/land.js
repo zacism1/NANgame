@@ -5,7 +5,7 @@ export function random(seed) {
   return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 }
 export const camps = [
-  [0, 90, 'Cinder Hollow', 'Warden Nan', 'embers'],
+  [0, 90, 'Cinder Hollow', 'Guardian Nan', 'embers'],
   [-114, 8, 'Orchid Falls', 'Keeper Nan', 'echo'],
   [115, -8, 'Sunbird Ridge', 'Ranger Nan', 'stones'],
   [-118, -148, 'Mistwood', 'Sage Nan', 'trail'],

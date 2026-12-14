@@ -39,7 +39,7 @@ export function batch(model, key) {
       const parts = meshes.map((m) => {
         const shape = m.geometry.type === 'SphereGeometry' ? small : m.geometry
         const geo = shape.index ? shape.toNonIndexed() : shape.clone()
-        // The uniform, boots and leather all share one grain texture and a tint.
+        // The clothes, boots and leather all share one grain texture and a tint.
         // Unwrap custom pieces without UVs using their local axes.
         if (!geo.attributes.uv) {
           const p = geo.attributes.position,

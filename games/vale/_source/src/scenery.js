@@ -38,6 +38,18 @@ const shapes = [
   new T.CylinderGeometry(0.68, 1, 1, 7),
   new T.DodecahedronGeometry(1),
   new T.ConeGeometry(1, 1, 7),
+  new T.LatheGeometry(
+    [
+      [0.071, 0],
+      [0.071, 0.021],
+      [0.049, 0.04],
+      [0.026, 0.086],
+      [0.043, 0.101],
+      [0.044, 0.116],
+      [0.015, 0.12],
+    ].map(([x, y]) => new T.Vector2(x, y)),
+    8,
+  ),
 ]
 const origin = new T.Vector3(),
   normal = new T.Vector3(),
@@ -1045,18 +1057,30 @@ export function scenery(scene) {
         const a = tx + (i - 3.5) * 0.178,
           d = tz + (j - 3.5) * 0.178
         b.shape(0, (i + j) % 2 ? 0x271911 : 0xffe9ad, a, y + 0.95, d, 0.178, 0.046, 0.178)
-        if (j < 2 || j > 5)
-          b.shape(
-            1,
-            j < 2 ? 0x181320 : 0xfff2bb,
-            a,
-            y + 1.06,
-            d,
-            0.069,
-            j === 0 || j === 7 ? 0.24 : 0.17,
-            0.069,
-          )
+        if (j >= 2 && j <= 5) continue
+        const pawn = j === 1 || j === 6
+        const color = j < 2 ? 0x26172b : 0xfff2bb
+        const height = pawn ? 0.84 : [1, 1.16, 1.34, 1.5, 1.65, 1.34, 1.16, 1][i]
+        b.shape(4, color, a, y + 0.973, d, 1, height, 1)
+        const top = y + 0.973 + 0.119 * height
+        if (pawn) b.shape(2, color, a, top + 0.027, d, 0.042, 0.043, 0.042)
+        else if (i === 0 || i === 7) b.shape(1, color, a, top + 0.018, d, 0.067, 0.061, 0.067)
+        else if (i === 1 || i === 6) {
+          b.shape(1, color, a, top + 0.029, d, 0.046, 0.073, 0.046)
+          b.shape(2, color, a, top + 0.064, d + (j < 2 ? 0.023 : -0.023), 0.043, 0.039, 0.071)
+        } else {
+          b.shape(2, color, a, top + 0.027, d, 0.051, 0.062, 0.051)
+          if (i === 4) {
+            b.shape(0, edge, a, top + 0.112, d, 0.017, 0.082, 0.017)
+            b.shape(0, edge, a, top + 0.123, d, 0.062, 0.018, 0.017)
+          }
+          if (i === 3) b.shape(2, edge, a, top + 0.096, d, 0.025, 0.024, 0.025)
+        }
       }
+    for (const s of [-1, 1]) {
+      b.shape(0, edge, tx + s * 0.727, y + 0.959, tz, 0.034, 0.041, 1.49)
+      b.shape(0, edge, tx, y + 0.959, tz + s * 0.727, 1.49, 0.041, 0.034)
+    }
     b.craft.mat(2, tx, y + 0.937, tz, 2.14, 1.81)
     b.craft.face(0, tx, y + 0.32, tz + 0.916, 1.44, 0.52, 0.98, 0.78)
     b.craft.mat(1, tx, y + 0.016, tz, 2.94, 2.47)

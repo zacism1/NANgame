@@ -2,7 +2,7 @@
 // A failed request must not leave a permanently empty Three.js texture.
 const decoded = new Map()
 const pending = new Map()
-const images = ['zac', 'warden', 'patrol', 'nan', 'smile', 'forest', 'botany', 'regalia']
+const images = ['zac', 'warden', 'patrol', 'nan', 'smile', 'forest', 'botany', 'regalia', 'silk']
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function read(name) {

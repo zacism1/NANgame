@@ -1519,3 +1519,28 @@ html:lang(th) {
     font-size: 15px;
   }
 }
+
+/* Portraits are rendered from the island models at build time. */
+.cameo {
+  position:relative;
+  width:clamp(98px,19dvh,157px);
+  aspect-ratio:1;
+  margin:0 auto 16px;
+  background: url('/assets/cameos.webp') var(--face) center / 600% auto no-repeat,
+    radial-gradient(circle at 50% 58%,var(--glow) 5%,#0c2d2b 71%);
+  border:2px solid #f0bf70;
+  border-radius:50%;
+  box-shadow:0 0 0 3px #0a2523,0 0 0 4px #ba8d52,0 6px 20px #041515;
+}
+.cameo::before,.cameo::after{
+  content:'';
+  position:absolute;
+  top:calc(50% - 5px);
+  width:clamp(31px,11vw,61px);
+  height:10px;
+  background:linear-gradient(90deg,#a47d3470,#ffdf99);
+  clip-path:polygon(0 45%,76% 42%,86% 0,100% 50%,86% 100%,76% 58%,0 55%);
+}
+.cameo::before{right:calc(100% + 10px)}
+.cameo::after{left:calc(100% + 10px);transform:scaleX(-1)}
+@media(max-height:500px){.cameo{display:none}}

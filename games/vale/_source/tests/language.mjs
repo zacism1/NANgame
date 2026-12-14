@@ -87,7 +87,7 @@ async function run(mobile) {
     await has('#play', 'เล่นต่อ')
     await click('#play')
     await page.waitForSelector('#hud')
-    await has('#aim', 'พัศดีแนน')
+    await has('#aim', 'แนนผู้พิทักษ์')
     await shot('hud')
     await page.keyboard.press('j')
     await has('#panel', '24 ทอง')
@@ -95,7 +95,9 @@ async function run(mobile) {
     await page.evaluate(() =>
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ำ', code: 'KeyE' })),
     )
-    await has('#heading', 'พัศดีแนน')
+    await has('#heading', 'แนนผู้พิทักษ์')
+    await page.waitForSelector('.cameo')
+    await shot('guardian')
     await click('[data-act=trial]')
     await has('#panel', 'ไฟเก้ากอง')
     await shot('puzzle')
@@ -116,7 +118,7 @@ async function run(mobile) {
     await has('#play', 'Continue')
     await click('#play')
     await page.waitForSelector('#hud')
-    await has('#markers', 'Warden Nan')
+    await has('#markers', 'Guardian Nan')
     assert.equal(await page.locator('#gold').textContent(), '24')
     await page.goto(site)
     await has('.hub-section-title', 'Games')

@@ -3,12 +3,10 @@
 import * as T from 'three'
 
 export const cast = [
-  { name: 'Zac', role: 'Inmate #73927' },
+  { name: 'Zac' },
   {
     name: 'Nan',
-    role: 'The Warden',
     photo: 'warden',
-    uniform: 0x1a2432,
     part: -1,
     nose: [426, 769],
     eyes: [265, 555],
@@ -32,9 +30,7 @@ export const cast = [
   },
   {
     name: 'Nan',
-    role: 'Yard Patrol',
     photo: 'patrol',
-    uniform: 0x2d465e,
     part: 0,
     nose: [409, 789],
     eyes: [250, 554],
@@ -58,9 +54,7 @@ export const cast = [
   },
   {
     name: 'Nan',
-    role: 'Cell Block Officer',
     photo: 'smile',
-    uniform: 0x334842,
     part: 1,
     nose: [433, 767],
     eyes: [277, 546],
@@ -82,7 +76,7 @@ export const cast = [
       [1075, 418, 448, 1, 260, -260],
     ],
   },
-  { name: 'Nan', role: 'Night Shift', uniform: 0x282d46 },
+  { name: 'Nan' },
 ]
 export function relief(person, x, y) {
   const [tipX, tipY] = person.nose

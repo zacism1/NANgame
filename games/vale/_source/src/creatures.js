@@ -1,11 +1,20 @@
 import * as T from 'three'
-import { group, box, oval, cylinder, character, loadTex, mesh } from './models.js'
+import { character } from './wardrobe.js'
+import { group, box, oval, cylinder, loadTex, mesh } from './models.js'
 import { sin, cos, PI } from './land.js'
 export function explorer() {
   const hero = character(0)
   const b = hero.body
-  box(b, 0x683619, 0, 1.1, -0.31, 0.57, 0.65, 0.28, 0.08)
-  box(b, 0x95502b, 0, 1.24, -0.445, 0.59, 0.26, 0.06, 0.05)
+  const hide = new T.MeshStandardMaterial({ map: loadTex('silk'), roughness: 0.78 })
+  // The rear of the pack is always close to the camera. Use the embossed hide swatch.
+  function satchel(y, z, w, h, d, r) {
+    const shape = box(b, hide, 0, y, z, w, h, d, r)
+    shape.geometry = shape.geometry.clone()
+    const uv = shape.geometry.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.506 + uv.getX(i) * 0.488, 0.006 + uv.getY(i) * 0.488)
+  }
+  satchel(1.1, -0.31, 0.59, 0.65, 0.297, 0.096)
+  satchel(1.24, -0.445, 0.575, 0.275, 0.062, 0.03)
   box(b, 0x412516, 0, 0.92, -0.46, 0.4, 0.18, 0.065, 0.02)
   for (const s of [-1, 1]) {
     box(b, 0x4a2717, s * 0.185, 1.1, -0.48, 0.056, 0.57, 0.034)

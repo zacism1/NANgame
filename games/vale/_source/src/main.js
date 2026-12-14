@@ -683,6 +683,20 @@ const stories = () => [
     'สภาซ่อนปริศนาสุดท้ายไว้ในกองไฟ มีเพียงผู้ที่ครองตราทั้งห้าเท่านั้นที่จะมองเห็น',
   ),
 ]
+// Use the same face and outfit as the nearby character, without a second WebGL view.
+function speak(o, body, actions, title = o.name) {
+  show(title, body, actions, 'dialogue')
+  const tile = o.kind === 'shop' ? 4 : o.kind === 'story' ? 5 : o.c.id % 4
+  const frame = document.createElement('div')
+  frame.className = 'cameo'
+  frame.setAttribute('aria-hidden', 'true')
+  frame.style.setProperty('--face', tile * 20 + '%')
+  frame.style.setProperty(
+    '--glow',
+    ['#2f9580', '#2f9580', '#2f9580', '#2f9580', '#b66632', '#8568b6'][tile],
+  )
+  $('#heading').before(frame)
+}
 function interact(o = view?.nearby) {
   if (paused) return
   if (!o) {
@@ -729,7 +743,7 @@ function interact(o = view?.nearby) {
   }
   if (o.kind === 'chess') return chess(s, ui)
   if (o.kind === 'story')
-    return show(o.name, '<p>“' + stories()[o.c.id] + '”</p>' + btn('View journal', 'log'), {
+    return speak(o, '<p>“' + stories()[o.c.id] + '”</p>' + btn('View journal', 'log'), {
       log: journal,
     })
   if (o.kind === 'shop') {
@@ -738,11 +752,11 @@ function interact(o = view?.nearby) {
       ['pouch', 145, text('Jade purse · Double shard gold', 'ถุงหยก · ได้ทองจากหยกสองเท่า')],
       ['halo', 300, text('Solar crown · Wear a floating golden halo', 'มงกุฎสุริยะ · สวมรัศมีทองลอยได้')],
     ]
-    return show(
-      o.name,
+    return speak(
+      o,
       text(
-        '<p>“That orange suit is easy to spot in the jungle, Zac.”</p><p><b>',
-        '<p>“แซค ใส่ชุดสีส้มแบบนี้อยู่กลางป่าก็เห็นแต่ไกลเลยนะ”</p><p><b>',
+        '<p>“That pack has room for one more treasure, Zac.”</p><p><b>',
+        '<p>“แซค ในเป้ยังมีที่ว่างให้สมบัติอีกชิ้นนะ”</p><p><b>',
       ) +
         s.gold +
         text(
@@ -769,8 +783,8 @@ function interact(o = view?.nearby) {
           const [key, cost, label] = goods[i]
           if (s.gear.includes(key)) return
           if (s.gold < cost) {
-            show(
-              o.name,
+            speak(
+              o,
               '<p>' +
                 text('You need ', 'ยังขาดอีก ') +
                 (cost - s.gold) +
@@ -798,23 +812,24 @@ function interact(o = view?.nearby) {
     final = c.id === 5,
     done = final ? s.won : s.seals.includes(c.id)
   if (final && s.seals.length < 5)
-    return show(
-      'The gate is sealed',
+    return speak(
+      o,
       text('<p>“You have ', '<p>“แซค ตอนนี้เธอมีตรา ') +
         s.seals.length +
         text(' seals, Zac. Return with all five.”</p>', ' ดวง กลับมาเมื่อได้ครบห้าดวงนะ”</p>') +
         btn('Find the camps', 'map'),
       { map: mapView },
+      'The gate is sealed',
     )
-  show(
-    o.name,
+  speak(
+    o,
     '<p class="note">' +
       tr(c.name) +
       '</p><p>“' +
       [
         text(
-          'You got past my jail doors, Zac. Let’s see if you can keep nine fires lit at once.',
-          'แซค เธอผ่านประตูคุกของฉันมาได้แล้ว ทีนี้ลองทำให้ไฟทั้งเก้ากองติดพร้อมกันดูสิ',
+          'Nine fires guard this trail, Zac. Can you light them all at once?',
+          'แซค เส้นทางนี้มีไฟเก้ากองคอยคุ้มครอง เธอจุดให้ติดพร้อมกันทั้งหมดได้ไหม',
         ),
         text('Listen to the forest and repeat its song.', 'ฟังเสียงป่าแล้วเล่นทำนองตามให้ถูก'),
         text(
@@ -1092,7 +1107,7 @@ on('#play', async () => {
       toast(text('Map → Cove · Three games on the beach', 'แผนที่ → อ่าว · สามเกมริมหาด'))
     else if (!s.relics.length && s.site === null)
       toast(text('Map → Expeditions · Find six relics', 'แผนที่ → การสำรวจ · ตามหาของวิเศษหกชิ้น'))
-    else if (!s.seals.length && s.site === null) toast('Approach Warden Nan by the fire.')
+    else if (!s.seals.length && s.site === null) toast('Approach Guardian Nan by the fire.')
   } catch (err) {
     console.error(err)
     show(
