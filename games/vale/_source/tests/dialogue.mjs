@@ -18,7 +18,7 @@ async function run(mobile) {
     p.on('pageerror', (e) => errors.push(e.message))
     const loaded = new Set()
     p.on('response', (r) => {
-      if (r.ok()) loaded.add(r.url().split('/').at(-1))
+      if (r.ok()) loaded.add(new URL(r.url()).pathname.split('/').at(-1))
     })
     const site = (process.env.URL || url) + '?lang=' + lang
     for (const [name, x, z, face] of [
@@ -44,9 +44,12 @@ async function run(mobile) {
       assert.equal(await cameo.evaluate((el) => el.style.getPropertyValue('--face')), face + '%')
       await p.evaluate(async () => {
         const img = new Image()
-        img.src = './assets/cameos.webp'
+        img.src = getComputedStyle(document.querySelector('.cameo')).backgroundImage.match(
+          /url\("([^"]+)"\)/,
+        )[1]
         await img.decode()
-        if (img.naturalWidth !== 6 * img.naturalHeight) throw new Error('Invalid portrait atlas')
+        if (img.naturalHeight !== 304 || img.naturalWidth !== 6 * img.naturalHeight)
+          throw new Error('Invalid portrait atlas')
       })
       assert.ok(await p.locator('#panel').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
       await p.screenshot({ path: 'test-output/' + lang + '-dialogue-' + name + '.jpg', quality: 94 })

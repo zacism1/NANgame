@@ -402,7 +402,19 @@ export function world(canvas, s) {
     for (const [i, m] of actors.entries()) {
       m.root.visible = near(s, m.root.position) < [19, 26, 32, 40][tier]
       if (!m.root.visible) continue
-      m.head.rotation.y = sin(t * 0.95 + i) * 0.33
+      // Turn towards the approaching player only while they're in front.
+      // Smooth the change so moving behind a chair cannot flip the head.
+      const dx = s.x - m.root.position.x,
+        dz = s.z - m.root.position.z
+      const angle = atan2(dx, dz) - m.root.rotation.y
+      const bearing = atan2(sin(angle), cos(angle))
+      const attention =
+        (1 - T.MathUtils.smoothstep(hypot(dx, dz), 2.6, 7)) *
+        (1 - T.MathUtils.smoothstep(abs(bearing), 1.2, 2.1))
+      const target = T.MathUtils.lerp(sin(t * 0.95 + i) * 0.26, clamp(bearing, -0.73, 0.73), attention)
+      m.head.rotation.y += (target - m.head.rotation.y) * (1 - Math.exp(-5.2 * dt))
+      m.head.rotation.x +=
+        (-attention * (m.seated ? 0.094 : 0.027) - m.head.rotation.x) * (1 - Math.exp(-4 * dt))
       m.body.rotation.z = sin(t * 1.8 + i) * 0.028
       m.arms[0].rotation.x = (m.seated ? -0.23 : -0.19) + (m.seated ? 0.11 : 0.21) * sin(1.5 * t + i)
       m.arms[1].rotation.x = (m.seated ? -0.34 : -0.07) + 0.12 * cos(1.3 * t + i)

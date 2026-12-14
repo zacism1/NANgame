@@ -47,12 +47,12 @@ try {
     }
     window.portraits = () => {
       scene.remove(...figures.map((m) => m.root))
-      const size = 248
+      const size = 304
       const atlas = document.createElement('canvas')
       atlas.width = size * 6
       atlas.height = size
       const ctx = atlas.getContext('2d')
-      const lens = new T.OrthographicCamera(-0.681, 0.681, 2.345, 0.983, 0.1, 30)
+      const lens = new T.OrthographicCamera(-0.526, 0.526, 2.293, 1.241, 0.1, 30)
       lens.position.set(0, 0, 6)
       r.setSize(size, size)
       for (let i = 0; i < 6; i++) {

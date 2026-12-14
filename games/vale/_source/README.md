@@ -79,3 +79,5 @@ Play again after a result for another round. Repeated wins earn the listed payou
 Character faces come from the original cast. Role, fabric and pose are chosen separately in `src/wardrobe.js`. Keep the role and pose in the batch cache key when adding another costume. Sunbeams and butterflies share the existing world clock. Performance mode skips both effects.
 
 Run `node tests/wardrobe.mjs` to see the six models from three angles. Use `PORTRAITS=1 node tests/wardrobe.mjs` to regenerate the dialogue portraits before rebuilding when the models change. After building, run `node tests/dialogue.mjs` to check the portraits at camp in English and Thai.
+
+Each of the four Nan looks uses a shared head profile and measurements for its own photo in `src/portraits.js`. Run `node tests/faces.mjs` to check the front, three-quarter, side and rear views with identical lighting. The portraits in the conversation frame are rendered from these models. Run `PORTRAITS=1 node tests/wardrobe.mjs` after changing them and refresh the image version in the CSS for returning players.

@@ -1526,7 +1526,7 @@ html:lang(th) {
   width:clamp(98px,19dvh,157px);
   aspect-ratio:1;
   margin:0 auto 16px;
-  background: url('/assets/cameos.webp') var(--face) center / 600% auto no-repeat,
+  background: url('/assets/cameos.webp?v=2') var(--face) center / 600% auto no-repeat,
     radial-gradient(circle at 50% 58%,var(--glow) 5%,#0c2d2b 71%);
   border:2px solid #f0bf70;
   border-radius:50%;

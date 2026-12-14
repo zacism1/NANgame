@@ -1,3 +1,4 @@
+import { complexion, partOffset } from './portraits.js'
 import * as T from 'three'
 import { box, cylinder, group, headModel, loadTex, mesh, oval, put } from './models.js'
 
@@ -95,11 +96,18 @@ function gem(parent, mat, x, y, z, r) {
   stone.scale.set(r, r * 1.32, r * 0.7)
   return stone
 }
-function headpiece(head, role, accent, gemColor) {
+function headpiece(head, role, accent, gemColor, n) {
   // Jewellery follows Nan's animated head, including the swept-back hairstyle.
   for (const s of [-1, 1]) {
-    oval(head, gold, s * 0.407, -0.117, 0.242, 0.034, 0.046, 0.027)
-    gem(head, gemColor, s * 0.407, -0.21, 0.242, 0.051)
+    const ear = group(head, s * (n === 4 ? 0.335 : 0.288), -0.063, -0.029)
+    ear.rotation.y = s * 0.74
+    oval(ear, complexion(n), 0, 0, 0, 0.065, 0.128, 0.042)
+    oval(ear, 0x91442e, 0, 0.008, 0.029, 0.04, 0.082, 0.019)
+    oval(ear, complexion(n), -s * 0.024, -0.011, 0.041, 0.027, 0.046, 0.015)
+    const post = group(head, s * (n === 4 ? 0.36 : 0.392), -0.15, n === 4 ? 0.012 : 0.163)
+    oval(post, gold, 0, 0, 0, 0.028, 0.03, 0.027)
+    cylinder(post, gold, 0, -0.045, 0, 0.006, 0.006, 0.087, 6)
+    gem(post, gemColor, 0, -0.102, 0, 0.039)
   }
   if (role === 'beach' || role === 'shop') {
     const clip = group(head, -0.331, 0.24, 0.267)
@@ -119,15 +127,16 @@ function headpiece(head, role, accent, gemColor) {
     }
     oval(clip, 0xffaf23, 0, 0, 0.078, 0.062, 0.063, 0.044)
   } else {
-    band(head, accent, 0.277, 0.41, 0.46, 0.059, 0.977)
-    for (const y of [0.247, 0.305]) band(head, gold, y, 0.414, 0.462, 0.014)
+    const circlet = group(head, partOffset(n), 0, -0.038)
+    band(circlet, accent, 0.29, 0.404, 0.475, 0.046, 0.992)
+    for (const y of [0.269, 0.311]) band(circlet, gold, y, 0.408, 0.481, 0.012)
     for (let j = -2; j <= 2; j++) {
       const a = j * 0.285
       const x = Math.sin(a) * 0.4,
-        z = Math.cos(a) * 0.46
-      gem(head, gold, x, 0.271 + 0.014 * Math.abs(j), z, j ? 0.048 : 0.102)
+        z = Math.cos(a) * 0.451
+      gem(head, gold, x, 0.285 + 0.014 * Math.abs(j), z, j ? 0.043 : 0.083)
     }
-    gem(head, gemColor, 0, 0.272, 0.51, 0.066)
+    gem(head, gemColor, 0, 0.285, 0.491, 0.055)
     if (role === 'trial') {
       for (const s of [-1, 1])
         for (let j = 0; j < 3; j++) {
@@ -188,7 +197,7 @@ export function character(n, role = 'explorer', seated = false) {
     head = put(body, headModel(n), 0, 1.795, 0)
   head.scale.setScalar(n ? 0.585 : 0.566)
   const [tile, cloth, trim, jewel] = clothes[role]
-  const skin = [0xd69571, 0xbd7656, 0xd29169, 0xd48d68, 0x9b5035][n]
+  const skin = n ? complexion(n) : 0xd69571
   silk ??= new T.MeshStandardMaterial({
     map: loadTex('silk'),
     roughness: 0.67,
@@ -198,7 +207,7 @@ export function character(n, role = 'explorer', seated = false) {
     emissiveIntensity: 0.24,
   })
   mesh(body, tunic(role, seated, tile), silk)
-  band(body, skin, 1.483, 0.127, 0.136, 0.29, 0.84)
+  band(body, skin, 1.492, n ? 0.104 : 0.127, n ? 0.119 : 0.136, 0.309, n ? 0.92 : 0.84)
   band(body, trim, 1.392, 0.191, 0.179, 0.12, 1.09)
   band(body, gold, 1.443, 0.209, 0.195, 0.021)
   band(body, trim, 0.853, 0.29, 0.224, 0.139, 0.982)
@@ -206,7 +215,7 @@ export function character(n, role = 'explorer', seated = false) {
   gem(body, gold, 0, 0.849, 0.246, 0.081)
   gem(body, jewel, 0, 0.849, 0.28, 0.053)
   if (n) {
-    headpiece(head, role, cloth, jewel)
+    headpiece(head, role, cloth, jewel, n)
     // Layered stole and clasp sit above the embroidered front.
     for (const s of [-1, 1]) {
       oval(body, trim, s * 0.187, 1.335, 0.164, 0.237, 0.063, 0.088).rotation.z = s * 0.32
