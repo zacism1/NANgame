@@ -47,7 +47,8 @@ export function map(canvas, street) {
     ctx.lineWidth = 3
     ctx.strokeStyle = '#10131d'
     const player = s.mode === 'car' ? s.car : s.nan
-    street.textContent = streetAt(player.x, player.z)
+    const name = streetAt(player.x, player.z)
+    if (street.textContent !== name) street.textContent = name
     dot(...home, '#fff', 7)
     if (player !== s.car) dot(s.car.x, s.car.z, '#58caff', 10)
     targets.forEach(([x, z], i) => {

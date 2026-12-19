@@ -14,13 +14,19 @@ import {
   CarFront,
   SkipForward,
 } from 'lucide'
-import { game } from './render.js'
 import { map } from './map.js'
 import { engine } from './audio.js'
 import { clamp, hypot, abs, min } from './math.js'
 import { targets } from './layout.js'
 const $ = (s) => document.querySelector(s),
-  show = (s, visible) => ($(s).hidden = !visible)
+  show = (s, visible) => {
+    const el = $(s)
+    if (el.hidden === visible) el.hidden = !visible
+  }
+function label(selector, value) {
+  const el = $(selector)
+  if (el.textContent !== String(value)) el.textContent = value
+}
 const lang =
   new URLSearchParams(location.search).get('lang') ||
   (() => {
@@ -52,8 +58,8 @@ const words = {
   loading: ['Loading Aveley…', 'กำลังโหลด…'],
   error: ['Couldn’t start 3D. Check WebGL 2 and try again.', 'เปิดเกม 3 มิติไม่ได้ ตรวจสอบ WebGL 2 แล้วลองอีกครั้ง'],
   goal: [
-    'Find six gold stars around Aveley on foot or by car. The blue dot marks your Mustang.',
-    'เดินหรือขับรถเก็บดาวสีทอง 6 ดวงทั่วเอเวอลีย์ จุดสีฟ้าคือตำแหน่งรถ',
+    'Find six gold stars around Aveley on foot or by car. Hit trees and houses at speed to smash through. Return to the driveway to restore the neighbourhood.',
+    'เดินหรือขับรถเก็บดาวสีทอง 6 ดวงทั่วเอเวอลีย์ ขับชนต้นไม้และบ้านด้วยความเร็วเพื่อพังสิ่งกีดขวาง เลือกกลับบ้านเพื่อซ่อมแซมทั้งย่าน',
   ],
   foot: ['WASD  Move    ·    Shift  Run    ·    Drag  Look', 'WASD  เดิน    ·    Shift  วิ่ง    ·    ลากเพื่อมอง'],
   car: [
@@ -135,6 +141,7 @@ const keys = new Set(),
 let dragging, joy, frame
 function notice(key) {
   if (key === 'reverse' && mobile) key = 'touchReverse'
+  if (key === 'tree' || key === 'house' || key === 'fence') return audio.crash(key)
   if (key === 'bump') {
     audio.chime('bump')
     return
@@ -178,6 +185,25 @@ $('#guide').onclick = $('#pause').onclick = () => pause(true)
 $('#skip').onclick = () => s.skip()
 $('#action').onclick = () => s.action()
 $('#retry').onclick = () => location.reload()
+// Warm the GPU once behind the menu. No simulation, animation loop or audio
+// starts until the player accepts the opening screen.
+async function prepare() {
+  let done = 0
+  const tick = () => ($('progress').value = ++done / 7)
+  const files = ['smile', 'gt', 'sky', 'botany', 'silk'].map(async (n) => {
+    const image = new Image()
+    image.src = './assets/' + n + '.webp'
+    await image.decode()
+    tick()
+    return image
+  })
+  const [{ game }, images] = await Promise.all([import('./render.js'), Promise.all(files)])
+  tick()
+  const result = game($('#world'), images, notice, mobile)
+  tick()
+  return result
+}
+const ready = prepare().catch((error) => ({ error }))
 $('#play').onclick = async () => {
   if (load) return
   load = true
@@ -188,8 +214,8 @@ $('#play').onclick = async () => {
   show('#toolbar', false)
   $('#status').textContent = t('loading')
   try {
-    await document.fonts.ready
-    const result = await game($('#world'), (v) => ($('progress').value = v), notice, mobile)
+    const result = await ready
+    if (result.error) throw result.error
     s = result.state
     draw = result.draw
     show('#loading', false)
@@ -273,6 +299,7 @@ function up(e) {
 for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) window.addEventListener(name, up)
 window.addEventListener('contextmenu', (e) => e.preventDefault())
 const held = (a, b) => Number(keys.has(a) || keys.has(b))
+let lastMap = -Infinity
 function loop(now) {
   if (paused) return
   const dt = prev ? min(0.096, (now - prev) / 1000) : 0
@@ -302,14 +329,17 @@ function loop(now) {
   if (!intro) {
     $('#hud').classList.toggle('driving', driving)
     show('#action', (driving && abs(s.car.speed) < 1.2) || (foot && s.near()))
-    $('#action b').textContent = t(driving ? 'exit' : 'enter')
+    label('#action b', t(driving ? 'exit' : 'enter'))
     show('#pedals', driving)
     show('#speed', driving)
-    $('#gear').textContent = s.car.speed < -0.1 ? 'R' : s.car.speed > 0.1 ? 'D' : 'P'
-    $('#speed strong').textContent = Math.round(abs(s.car.speed) * 3.6)
-    $('#hints').textContent = driving ? t('car') : foot ? t('foot') : ''
-    $('#score strong').textContent = s.collected.size + ' / ' + targets.length
-    radar(s)
+    label('#gear', s.car.speed < -0.1 ? 'R' : s.car.speed > 0.1 ? 'D' : 'P')
+    label('#speed strong', Math.round(abs(s.car.speed) * 3.6))
+    label('#hints', driving ? t('car') : foot ? t('foot') : '')
+    label('#score strong', s.collected.size + ' / ' + targets.length)
+    if (now - lastMap >= 50) {
+      radar(s)
+      lastMap = now
+    }
   }
   frame = requestAnimationFrame(loop)
 }

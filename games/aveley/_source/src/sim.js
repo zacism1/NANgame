@@ -1,3 +1,4 @@
+import { nearby } from './spatial.js'
 import { home, targets, bounds, roads } from './layout.js'
 import { sin, cos, atan2, PI, hypot, abs, angle, lerp, clamp, ease, max, min } from './math.js'
 
@@ -5,12 +6,14 @@ const approach = (n, goal, step) => n + clamp(goal - n, -step, step)
 export function offset(obj, r, f) {
   return { x: obj.x + r * cos(obj.yaw) + f * sin(obj.yaw), z: obj.z + r * sin(obj.yaw) - f * cos(obj.yaw) }
 }
-export function simulation(obstacles, notify) {
+export function simulation(obstacles, notify, damage) {
+  const candidates = nearby(obstacles, 1)
   const car = {},
     nan = {},
     collected = new Set()
   const state = { nan, car, collected, reset, update, action, near, look, skip, mode: 'intro' }
   function reset(intro = false) {
+    damage?.reset()
     Object.assign(car, { x: home[0], z: home[1], yaw: -PI / 2, speed: 0, steer: 0, travel: 0, brake: false })
     Object.assign(nan, offset(car, 1.73, -0.65), { yaw: -2.2, speed: 0, sit: 0 })
     Object.assign(state, {
@@ -20,13 +23,17 @@ export function simulation(obstacles, notify) {
       pitch: 0.205,
       orbit: 0,
       door: 0,
+      shock: 0,
       progress: 0,
     })
     if (intro) collected.clear()
   }
   function blocked(x, z, r) {
     if (x < bounds[0] + r || x > bounds[2] - r || z < bounds[1] + r || z > bounds[3] - r) return true
-    for (const [a, b, c, d] of obstacles) if (x > a - r && x < c + r && z > b - r && z < d + r) return true
+    for (const rect of candidates(x, z)) {
+      if (!rect.owner?.broken && x > rect[0] - r && x < rect[2] + r && z > rect[1] - r && z < rect[3] + r)
+        return rect
+    }
     return false
   }
   function near() {
@@ -145,15 +152,44 @@ export function simulation(obstacles, notify) {
       z: car.z - cos(car.yaw + turn / 2) * dist,
       yaw: car.yaw + turn,
     }
-    const hit = [-1.53, 0, 1.53].some((d) => {
-      const p = offset(next, 0, d)
-      return blocked(p.x, p.z, 0.96)
-    })
+    let hit = false
+    const speed = abs(car.speed),
+      heading = car.speed < 0 ? -1 : 1
+    const forwardX = sin(next.yaw) * heading,
+      forwardZ = -cos(next.yaw) * heading
+    // Test the leading bumper first, including while backing up.
+    for (let i = 1; i >= -1; i--) {
+      const px = next.x + forwardX * i * 1.53,
+        pz = next.z + forwardZ * i * 1.53
+      const rect = blocked(px, pz, 0.96)
+      if (!rect) continue
+      if (
+        rect.owner &&
+        damage?.impact(
+          rect.owner,
+          clamp(px, rect[0], rect[2]),
+          clamp(pz, rect[1], rect[3]),
+          forwardX,
+          forwardZ,
+          speed,
+        )
+      ) {
+        car.speed *= rect.owner.kind === 'tree' ? 0.62 : 0.38
+        state.shock = min(1, speed / 11)
+        notify(rect.owner.kind)
+        continue
+      }
+      hit = true
+      break
+    }
     if (!hit) {
       Object.assign(car, next)
       car.travel += dist
     } else {
-      if (abs(v) > 4) notify('bump')
+      if (abs(v) > 4) {
+        state.shock = 0.25
+        notify('bump')
+      }
       car.speed = 0
     }
     if (state.orbit <= 0 && (abs(v) > 0.18 || state.orbit > -0.15)) {
@@ -163,6 +199,8 @@ export function simulation(obstacles, notify) {
   }
   function update(dt, input) {
     state.time += dt
+    state.shock = max(0, state.shock - 2.8 * dt)
+    damage?.update(dt)
     state.orbit -= dt
     if (state.mode === 'intro') {
       if (state.time >= 5.35) skip()

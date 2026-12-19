@@ -131,3 +131,74 @@ for (const [speed, sit] of [
   })
 }
 console.log('Passed standing, walking, running and seated dress geometry')
+
+const plates = []
+auto.root.traverse((o) => {
+  if (o.name === 'SAYSUDA') plates.push(o)
+})
+assert.equal(plates.length, 2)
+assert.ok(plates.every((p) => p.material.map.isCanvasTexture))
+assert.ok(plates[0].parent.position.z * plates[1].parent.position.z < 0)
+
+const hits = []
+const crash = simulation(world.obstacles, (k) => hits.push(k), world.damage)
+const { car } = crash
+function run(t, y = 0) {
+  for (let i = 0; i < Math.round(t * 90); i++) {
+    crash.update(1 / 90, { x: 0, y })
+    if (i % 3 === 0) world.damage.flush()
+  }
+  world.damage.flush()
+}
+const byOwner = (kind) => [...new Set(world.obstacles.map((r) => r.owner).filter((o) => o?.kind === kind))]
+const house = byOwner('house').find(
+  (o) => Math.abs(o.x + 19.8) < 0.01 && Math.abs(o.z - home[1] - 2.95) < 0.01,
+)
+const tree = byOwner('tree').find((o) => Math.abs(o.x + 8.1) < 0.01 && Math.abs(o.z - home[1] - 7.92) < 0.01)
+assert.ok(tree && house)
+const matrix = (part) => {
+  const m = new T.Matrix4()
+  part.batch.getMatrixAt(part.slot, m)
+  return m.elements
+}
+const snapshot = (o) => o.parts.map(matrix)
+const originalHouse = snapshot(house),
+  originalTree = snapshot(tree)
+crash.skip()
+crash.action()
+run(1.5)
+run(1, 1)
+assert.equal(car.speed, 0)
+assert.ok(!house.broken)
+assert.deepEqual(snapshot(house), originalHouse)
+run(2, -1)
+run(0.75)
+run(2.75, 1)
+assert.ok(house.broken && car.x < -12.6)
+assert.equal(hits.filter((x) => x === 'house').length, 1)
+run(3)
+assert.ok(house.done)
+assert.ok(house.parts.every((p) => matrix(p)[13] < 0.7))
+assert.ok(!tree.broken)
+crash.reset()
+assert.deepEqual(snapshot(house), originalHouse)
+assert.equal(house.broken, false)
+for (const reverse of [false, true]) {
+  crash.mode = 'car'
+  Object.assign(car, { x: 0, z: tree.z, yaw: reverse ? Math.PI / 2 : -Math.PI / 2 })
+  run(1.55, reverse ? -1 : 1)
+  assert.ok(tree.broken)
+  run(3)
+  assert.ok(tree.done)
+  assert.ok(matrix(tree.parts[0])[12] < tree.x - 1.8)
+  assert.ok(matrix(tree.parts[0])[13] < 0.4)
+  assert.notDeepEqual(matrix(tree.parts.at(-1)), originalTree.at(-1))
+  assert.ok(!house.broken)
+  crash.reset()
+  assert.deepEqual(snapshot(tree), originalTree)
+  assert.equal(tree.broken, false)
+}
+assert.equal(hits.filter((x) => x === 'tree').length, 2)
+console.log(
+  'Passed front and rear plates, low-speed bump, high-speed collapse, forward and reverse tree falls, reset',
+)

@@ -1,20 +1,8 @@
+import { damageSystem } from './damage.js'
 import * as T from 'three'
-import { mesh, box, paint } from './mesh.js'
-import { sin, cos, PI, abs, min, max, random } from './math.js'
-import {
-  avenues,
-  streets,
-  roads,
-  bounds,
-  west,
-  inner,
-  outer,
-  north,
-  south,
-  end,
-  start,
-  targets,
-} from './layout.js'
+import { mesh, paint } from './mesh.js'
+import { sin, cos, PI, min, max, random } from './math.js'
+import { avenues, streets, roads, bounds, west, outer, north, south, end, start, targets } from './layout.js'
 
 function pattern(base, strength, draw) {
   const c = document.createElement('canvas')
@@ -47,22 +35,32 @@ function brick(ctx, rnd) {
     }
 }
 const baseCube = new T.BoxGeometry(),
-  ball = new T.IcosahedronGeometry(1, 0),
   cyl = new T.CylinderGeometry(0.5, 0.5, 1, 8)
 function hipped() {
-  const g = new T.BufferGeometry(),
-    a = [-0.5, 0, -0.5],
+  const a = [-0.5, 0, -0.5],
     b = [0.5, 0, -0.5],
     c = [0.5, 0, 0.5],
     d = [-0.5, 0, 0.5],
     e = [-0.18, 1, 0],
     f = [0.18, 1, 0]
-  g.setAttribute(
-    'position',
-    new T.Float32BufferAttribute([a, e, b, b, e, f, b, f, c, c, f, d, d, f, e, d, e, a].flat(), 3),
-  )
-  g.computeVertexNormals()
-  return g
+  return [
+    [a, e, d],
+    [a, b, e, b, f, e],
+    [b, c, f],
+    [c, d, f, d, e, f],
+  ].map((points, i) => {
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(points.flat(), 3))
+    g.setAttribute(
+      'uv',
+      new T.Float32BufferAttribute(
+        points.flatMap((p) => [(i % 2 ? p[0] : p[2]) * 6, p[1]]),
+        2,
+      ),
+    )
+    g.computeVertexNormals()
+    return g
+  })
 }
 export function buildWorld(scene, botany) {
   const rng = random(9517),
@@ -71,16 +69,82 @@ export function buildWorld(scene, botany) {
     blocks = [],
     batches = new Map(),
     temp = new T.Object3D(),
-    hip = hipped()
+    hip = hipped(),
+    masonry = baseCube.clone(),
+    stem = new T.CylinderGeometry(0.29, 0.63, 1, 9)
+  let owner = null
+  const damage = damageSystem(scene)
+  const roofing = pattern('#fafafa', 6, (c) => {
+    for (let n = 0; n < 512; n += 32) {
+      c.fillStyle = '#d5d6d9'
+      c.fillRect(n, 0, 6, 512)
+      c.fillStyle = '#a9adb1'
+      c.fillRect(n + 6, 0, 3, 512)
+      c.fillStyle = '#ffffff'
+      c.fillRect(n + 10, 0, 4, 512)
+    }
+  })
+  const facing = pattern('#afa499', 12, (c, r) => {
+    for (let j = 0; j < 32; j++)
+      for (let i = -1; i < 11; i++) {
+        const v = 232 + Math.floor(r() * 23)
+        c.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
+        c.fillRect(i * 51.2 + (j % 2) * 25.6, j * 16, 49.55, 14.6)
+      }
+  })
+  facing.repeat.set(5, 1)
+  const wallMat = new T.MeshLambertMaterial({ map: facing })
   const flat = new T.MeshLambertMaterial(),
-    roofMat = new T.MeshLambertMaterial({ side: T.DoubleSide })
+    roofMat = new T.MeshLambertMaterial({ side: T.DoubleSide, map: roofing })
+  const canopy = new T.MeshLambertMaterial({
+    map: botany,
+    alphaTest: 0.49,
+    side: T.DoubleSide,
+    emissive: 0x253417,
+    emissiveIntensity: 0.36,
+  })
+  const cards = [0, 1].map((type) => {
+    const g = new T.BufferGeometry()
+    g.setAttribute(
+      'position',
+      new T.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.415, 0.5, 0, -0.415, 0.5, 0], 3),
+    )
+    g.setAttribute(
+      'uv',
+      new T.Float32BufferAttribute(
+        type
+          ? [0.01, 0.015, 0.49, 0.015, 0.49, 0.49, 0.01, 0.49]
+          : [0.504, 0.54, 0.996, 0.54, 0.996, 0.985, 0.504, 0.985],
+        2,
+      ),
+    )
+    g.setIndex([0, 1, 2, 0, 2, 3])
+    g.computeVertexNormals()
+    return g
+  })
   function instance(geo, mat, color, x, y, z, w, h, d, ry = 0, rz = 0, rx = 0) {
-    if (!batches.has(geo)) batches.set(geo, [])
+    // Cull the largest batches in spatial groups. Group the smaller sets
+    // (roof panels, poles) by geometry to keep draw calls low.
+    const sector = geo === baseCube || mat === canopy ? Math.floor(x / 84) * 64 + Math.floor(z / 84) : 0
+    const key = geo.id * 1024 + sector
+    if (!batches.has(key)) batches.set(key, { geo, mat, items: [] })
     temp.position.set(x, y, z)
     temp.scale.set(w, h, d)
-    temp.rotation.set(rx, ry, rz)
+    temp.rotation.set(rx, ry, rz, 'YXZ')
     temp.updateMatrix()
-    batches.get(geo).push([temp.matrix.clone(), color, mat])
+    const part = { matrix: temp.matrix.clone(), color }
+    batches.get(key).items.push(part)
+    if (owner && y > 0.05) {
+      part.role =
+        mat === roofMat
+          ? 'roof'
+          : geo === masonry
+            ? 'wall'
+            : max(w, d) > 2.5 && min(w, d) < 0.48
+              ? 'beam'
+              : 'piece'
+      owner.parts.push(part)
+    }
   }
   function block(color, ...params) {
     instance(baseCube, flat, color, ...params)
@@ -90,6 +154,7 @@ export function buildWorld(scene, botany) {
   }
   function obstacle(x, z, w, d, h = 1.8) {
     const rect = [x - w / 2, z - d / 2, x + w / 2, z + d / 2, h]
+    if (owner) rect.owner = owner
     obstacles.push(rect)
     if (h >= 1.65) blocks.push(rect)
   }
@@ -144,84 +209,70 @@ export function buildWorld(scene, botany) {
     }
     if (w) for (let v = x + 7; v < a - 5; v += 9) block(0xeae7d6, v, 0.004, z, 3, 0.005, 0.09)
   }
-  // Gums and garden beds use intersecting, alpha-tested leaf clusters.
-  const plants = [[], []]
+  const botanical = random(2971)
   function leaves(x, y, z, size, type = 0) {
-    const list = plants[type]
-    const count = type ? 3 : 4
-    const base = rng() * PI
+    const count = type ? 3 : 4,
+      base = rng() * PI
+    const tint = type ? 0xabc882 : botanical() < 0.5 ? 0xb4c897 : 0x97b581
     for (let j = 0; j < count; j++) {
-      const a = (j * PI) / count + base,
-        r = size * 0.5
-      const dx = cos(a) * r,
-        dz = sin(a) * r,
-        b = y - size * (type ? 0.05 : 0.4),
-        t = b + size * (type ? 0.86 : 0.81)
-      list.push(
-        x - dx,
-        b,
-        z - dz,
-        x + dx,
-        b,
-        z + dz,
-        x + dx * 0.83,
-        t,
-        z + dz * 0.83,
-        x - dx * 0.83,
-        t,
-        z - dz * 0.83,
+      const a = base + (j * PI) / count
+      instance(
+        cards[type],
+        canopy,
+        tint,
+        x,
+        y + size * (type ? 0.38 : 0.005),
+        z,
+        size,
+        size * (type ? 0.86 : 0.81),
+        1,
+        -a,
+        0,
+        (botanical() - 0.5) * 0.46,
       )
     }
   }
   function tree(x, z, h) {
-    pole(x, z, h * 0.76, h * 0.048, 0x827563)
-    obstacle(x, z, h * 0.049, h * 0.049, h * 0.75)
+    const parent = owner
+    owner = { kind: 'tree', x, z, h, parts: [] }
+    const a0 = botanical() * PI * 2
+    const bark = botanical() > 0.5 ? 0x877467 : 0xa39983
+    instance(stem, flat, bark, x, h * 0.38, z, h * 0.052, h * 0.76, h * 0.052, a0, 0.037)
+    obstacle(x, z, h * 0.054, h * 0.054, h * 0.75)
     for (let i = 0; i < 4; i++) {
-      const a = i * 2.4
-      const xx = cos(a) * h * 0.159,
+      const a = i * 2.4 + a0,
+        xx = cos(a) * h * 0.159,
         zz = sin(a) * h * 0.159
+      const height = h * (0.68 + rng() * 0.16)
       instance(
-        cyl,
+        stem,
         flat,
-        0x897364,
+        bark,
         x + xx * 0.51,
-        h * 0.569,
+        height - h * 0.155,
         z + zz * 0.51,
-        h * 0.026,
-        h * 0.36,
-        h * 0.026,
+        h * 0.028,
+        h * 0.39,
+        h * 0.028,
         -a,
-        -0.53,
+        -0.46,
       )
-      leaves(x + xx, h * (0.68 + rng() * 0.16), z + zz, h * (0.49 + rng() * 0.21))
-    }
-  }
-  function plantsBatch(arr, type) {
-    const g = new T.BufferGeometry(),
-      uv = [],
-      indices = []
-    for (let i = 0; i < arr.length / 3; i += 4) {
-      uv.push(
-        ...(type
-          ? [0.01, 0.015, 0.49, 0.015, 0.49, 0.49, 0.01, 0.49]
-          : [0.504, 0.54, 0.996, 0.54, 0.996, 0.985, 0.504, 0.985]),
+      instance(
+        stem,
+        flat,
+        0xa08f79,
+        x + xx * 0.65,
+        height - h * 0.078,
+        z + zz * 0.65,
+        h * 0.014,
+        h * 0.19,
+        h * 0.014,
+        -a - 0.78,
+        -0.66,
       )
-      indices.push(i, i + 1, i + 2, i, i + 2, i + 3)
+      leaves(x + xx, height, z + zz, h * (0.49 + rng() * 0.21))
     }
-    g.setAttribute('position', new T.Float32BufferAttribute(arr, 3))
-    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    g.setIndex(indices)
-    const m = new T.MeshLambertMaterial({
-      map: botany,
-      alphaTest: 0.5,
-      side: T.DoubleSide,
-      color: 0xacc08b,
-      emissive: 0x253417,
-      emissiveIntensity: 0.36,
-    })
-    const o = mesh(scene, g, m)
-    o.castShadow = true
-    o.receiveShadow = true
+    owner = parent
   }
   function house(x, z, side, width, home = false, turn = false) {
     const rot = turn ? (side > 0 ? PI / 2 : -PI / 2) : side > 0 ? 0 : PI,
@@ -231,7 +282,9 @@ export function buildWorld(scene, botany) {
     const coords = (u, v) => [x + cs * u + sn * v, z - sn * u + cs * v]
     function part(col, u, h, v, w, H, d, geo = baseCube) {
       const [a, b] = coords(u, v)
-      instance(geo, geo === hip ? roofMat : flat, col, a, h, b, w, H, d, rot)
+      if (geo === hip) {
+        for (const slope of hip) instance(slope, roofMat, col, a, h, b, w, H, d, rot)
+      } else instance(geo, geo === masonry ? wallMat : flat, col, a, h, b, w, H, d, rot)
     }
     function rect(u, v, w, d, h) {
       const [a, b] = coords(u, v)
@@ -244,7 +297,12 @@ export function buildWorld(scene, botany) {
       entry = drive > 0 ? -1 : 1
     const wall = home ? 13 : 12.6 + rng() * 2.5,
       garage = wall - 0.32
-    part(walls, wall + 6.8, 1.41, 0, 13.6, 2.87, w)
+    const [cx, cz] = coords(wall + 6.8, 0)
+    const building = { kind: 'house', x: cx, z: cz, rot, parts: [] }
+    owner = building
+    // The concrete slab, driveway and garden survive a collapse.
+    part(0xbcb6a9, wall + 6.8, -0.016, 0, 13.84, 0.095, w + 0.15)
+    part(walls, wall + 6.8, 1.41, 0, 13.6, 2.87, w, masonry)
     rect(wall + 6.8, 0, 13.65, w, 4.5)
     part(0xf6f4eb, wall + 6.65, 2.874, 0, 14.74, 0.15, w + 0.88)
     part(roof, wall + 6.65, 2.95, 0, 14.8, 1.95, w + 0.98, hip)
@@ -275,9 +333,12 @@ export function buildWorld(scene, botany) {
       part(0xf7f2ca, garage - 0.26, 2.32, drive, 0.09, 0.036, 1.04)
       const [a, b] = coords(8.99, drive)
       ground(pavers, a, b, 8.6, 5.94, 0.034, 3.2, rot)
+      const [fx, fz] = coords(10.1, drive + 3.3)
+      owner = { kind: 'fence', x: fx, z: fz, rot, parts: [] }
       part(0x474d52, 10.1, 0.91, drive + 3.3, 5.9, 1.82, 0.096)
       for (let i = 0; i < 34; i++) part(0x535a60, 7.24 + i * 0.17, 0.91, drive + 3.229, 0.074, 1.8, 0.053)
       rect(10.1, drive + 3.3, 5.9, 0.1, 1.83)
+      owner = building
     } else {
       part(shade, wall - 0.5, 1.188, drive, 0.1, 2.38, 5.48)
       for (let k = 1; k <= 4; k++) part(0x676b6b, wall - 0.56, k * 0.47, drive, 0.016, 0.018, 5.46)
@@ -316,7 +377,27 @@ export function buildWorld(scene, botany) {
     }
     for (const dz of [-1.7, -0.56, 0.56, 1.7]) part(0xeae5da, wall - 0.15, 1.42, win + dz, 0.084, 1.92, 0.055)
     for (const h of [0.48, 1.87, 2.36]) part(0xcacbc8, wall - 0.16, h, win, 0.09, 0.068, 3.51)
+    // Recessed entry canopy with a timber screen, porch light and guttering.
+    part(0xede8dd, wall - 0.65, 2.55, door, 1.38, 0.15, 1.96)
+    part(shade, wall - 1.19, 1.26, door + entry * 0.83, 0.17, 2.53, 0.17)
+    part(0xffe4a5, wall - 0.16, 1.87, door - entry * 0.73, 0.1, 0.26, 0.14)
+    part(0x928b82, wall - 0.95, 0.037, door, 2, 0.09, 1.71)
+    part(0xbcb6a8, (wall + 6.3) / 2, 0.007, door, wall - 6.3, 0.027, 1.35)
+    for (let i = 0; i < 4; i++)
+      part(0x966944, wall - 0.14, 1.25, door - entry * (0.79 + i * 0.12), 0.1, 2.51, 0.076)
+    for (const side of [-1, 1]) {
+      part(roof, wall + 6.65, 2.975, side * (w * 0.5 + 0.48), 14.82, 0.13, 0.13)
+      part(shade, wall - 0.095, 1.418, side * (w * 0.5 - 0.17), 0.14, 2.86, 0.118)
+      part(shade, wall - 0.32, 2.78, side * (w * 0.5 - 0.17), 0.52, 0.12, 0.118)
+      part(0x70695d, wall + 7, 1.45, side * (w * 0.5 + 0.02), 2.85, 1.41, 0.075)
+      part(0x526c7b, wall + 7, 1.46, side * (w * 0.5 + 0.065), 2.7, 1.29, 0.05)
+    }
+    if (!home) part(0x303539, wall - 0.6, 0.77, drive, 0.087, 0.064, 0.37)
+    owner = null
+    part(0x66523e, 10.54, -0.012, win, 1.8, 0.072, 4.1)
+    part(0xc1b2a2, 9.64, 0.035, win, 0.1, 0.14, 4.18)
     part(0x444542, 7, 0.59, win, 0.185, 0.12, 0.47)
+    part(0xe4e1ce, 6.9, 0.63, win, 0.02, 0.032, 0.34)
     part(0x52575b, 7, 0.29, win, 0.092, 0.59, 0.1)
     for (let k = 0; k < 5; k++)
       leaves(...plantCoords(10 + rng(), win - 1.6 + k * 0.73), 0.76 + rng() * 0.41, 1)
@@ -392,20 +473,37 @@ export function buildWorld(scene, botany) {
       block(0xe2d8b3, x + 4.35, 6.12, z, 0.61, 0.13, 0.22)
     }
   }
+  // Reeds around the waterline, and timber seats along the shared path.
+  for (let i = 0; i < 76; i++) {
+    const a = botanical() * PI * 2
+    leaves(-34 + cos(a) * 71, -0.04, north - 34 + sin(a) * 12, 0.65 + botanical() * 0.65, 1)
+  }
+  for (let x = -106; x <= 49; x += 31) {
+    for (const v of [-0.78, 0.78]) block(0x3f504d, x + v, 0.19, north - 20.8, 0.085, 0.49, 0.47)
+    for (let j = -1; j <= 1; j++) block(0x9b6941, x, 0.455, north - 20.8 + j * 0.17, 2.16, 0.076, 0.152)
+    for (let j = 0; j < 2; j++) block(0x845d39, x, 0.676 + 0.176 * j, north - 21.05, 2.16, 0.146, 0.07)
+  }
   // Boundary fences enclose the playable neighbourhood behind the roadside verges.
   for (const x of [bounds[0], bounds[2]])
     for (const z of [north, south, end]) block(0xf2e2c4, x, 0.46, z, 0.19, 0.92, 10)
-  for (const [geo, items] of batches) {
-    const o = new T.InstancedMesh(geo, items[0][2], items.length)
-    items.forEach(([m, c], i) => {
-      o.setMatrixAt(i, m)
-      o.setColorAt(i, new T.Color(c))
+  const tint = new T.Color()
+  for (const { geo, mat, items } of batches.values()) {
+    const o = new T.InstancedMesh(geo, mat, items.length)
+    items.forEach((p, i) => {
+      o.setMatrixAt(i, p.matrix)
+      o.setColorAt(i, tint.setHex(p.color))
+      if (p.role) {
+        p.batch = o
+        p.slot = i
+      }
     })
-    o.castShadow = true
-    o.receiveShadow = true
+    // Reserve space for leaning crowns and displaced debris without
+    // rescanning every instance after a single collision.
+    o.computeBoundingSphere()
+    o.boundingSphere.radius += 14
+    o.castShadow = o.receiveShadow = true
     scene.add(o)
   }
-  plants.forEach(plantsBatch)
   const shape = new T.Shape()
   for (let i = 0; i < 10; i++) {
     const r = i % 2 ? 0.287 : 0.585,
@@ -426,5 +524,5 @@ export function buildWorld(scene, botany) {
     metalness: 0.3,
   })
   const stars = targets.map(([x, z]) => mesh(scene, star, starMat, x, 1.24, z))
-  return { stars, obstacles, blocks }
+  return { stars, obstacles, blocks, damage }
 }

@@ -356,6 +356,37 @@ export function mustang(tex, env) {
   }
   box(body, taillight, 0, 1.327, Z(483), 0.44, 0.018, 0.028, 0.008)
   oval(body, blue, 0, 1.38, Z(556), 0.042, 0.034, 0.096)
+  // Raised plates cover the stamped recess and sit clear of the curved bumpers.
+  const plate = document.createElement('canvas')
+  plate.width = 768
+  plate.height = 240
+  const ctx = plate.getContext('2d')
+  ctx.fillStyle = '#f8f7ed'
+  ctx.fillRect(0, 0, 768, 240)
+  ctx.strokeStyle = ctx.fillStyle = '#09214b'
+  ctx.lineWidth = 9
+  ctx.strokeRect(10, 10, 748, 220)
+  ctx.textAlign = 'center'
+  ctx.font = 'bold 32px Arial'
+  ctx.fillText('W E S T E R N   A U S T R A L I A', 384, 51)
+  ctx.font = '900 190px Arial, sans-serif'
+  ctx.fillText('SAYSUDA', 384, 204, 686)
+  for (const x of [81, 687]) {
+    ctx.beginPath()
+    ctx.arc(x, 41, 10, 0, PI * 2)
+    ctx.fill()
+  }
+  const registration = new T.CanvasTexture(plate)
+  registration.colorSpace = T.SRGBColorSpace
+  registration.anisotropy = 8
+  const face = new T.MeshLambertMaterial({ map: registration })
+  const panel = new T.PlaneGeometry(0.524, 0.164)
+  for (const s of [1, -1]) {
+    const mount = group(body, 0, s === 1 ? 0.564 : 0.332, s === 1 ? 2.46 : -2.431)
+    mount.rotation.y = s === 1 ? 0 : PI
+    box(mount, black, 0, 0, -0.009, 0.543, 0.181, 0.044, 0.01)
+    mesh(mount, panel, face, 0, 0, 0.014).name = 'SAYSUDA'
+  }
   root.traverse((o) => {
     if (o.isMesh) o.castShadow = true
   })

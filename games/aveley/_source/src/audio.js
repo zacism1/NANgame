@@ -61,6 +61,40 @@ export function engine() {
       o.stop(t + 0.42)
     })
   }
+  let noise
+  function crash(kind) {
+    if (!ctx || !enabled) return
+    if (!noise) {
+      noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
+      const signal = noise.getChannelData(0)
+      for (let i = 0; i < signal.length; i++) signal[i] = Math.random() * 2 - 1
+    }
+    function burst(delay, hz, length, level) {
+      const source = ctx.createBufferSource(),
+        filter = ctx.createBiquadFilter(),
+        gain = ctx.createGain()
+      const t = ctx.currentTime + delay
+      source.buffer = noise
+      filter.type = 'bandpass'
+      filter.frequency.setValueAtTime(hz, t)
+      filter.frequency.exponentialRampToValueAtTime(hz * 0.3, t + length)
+      gain.gain.setValueAtTime(level, t)
+      gain.gain.exponentialRampToValueAtTime(0.001, t + length)
+      source.connect(filter).connect(gain).connect(master)
+      source.start(t)
+      source.stop(t + length)
+    }
+    chime('bump')
+    if (kind === 'house') {
+      burst(0, 370, 0.91, 2.9)
+      burst(0.04, 5800, 0.51, 0.67)
+      for (let j = 0; j < 7; j++) burst(0.18 + j * 0.072, 630 + j * 193, 0.26, 0.85 - j * 0.09)
+    } else {
+      burst(0, 1320, 0.27, 1.39)
+      burst(0.08, 710, 0.22, 1.14)
+      burst(0.2, 3050, 0.85, 0.37)
+    }
+  }
   function update(s, gas) {
     if (!ctx) return
     const t = ctx.currentTime,
@@ -74,6 +108,7 @@ export function engine() {
     init,
     volume,
     chime,
+    crash,
     update,
     get enabled() {
       return enabled

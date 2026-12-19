@@ -318,7 +318,8 @@ export function character(face, silk, env) {
   const shadow = shade(root, 0, 0.01, 0.74, 0.59, 0.65)
   const sp = sash.geometry.attributes.position,
     rest = sp.array.slice()
-  let phase = 0
+  let phase = 0,
+    still = false
   return {
     root,
     pose(time, dt, speed, sit) {
@@ -347,24 +348,27 @@ export function character(face, silk, env) {
         foot.rotation.x = 0.38 * raise
       }
       let k = 0
-      for (const panel of [skirt, front]) {
-        const g = panel.geometry,
-          pos = g.attributes.position
-        for (let i = 0; i < pos.count; i++) {
-          const { x, y, z, v, side, forward } = folds[k++],
-            lo = (1 - v) ** 1.67
-          const sweep = lo * stride * (0.22 + run * 0.12),
-            reach = lo * abs(stride) * (0.143 + 0.14 * run)
-          pos.setXYZ(
-            i,
-            x + 0.014 * lo * drift,
-            y + bounce * v + 0.023 * lo * abs(stride) + sit * (1 - v) * 0.55,
-            z + side * sweep + forward * reach + sit * (1 - v) * 0.46,
-          )
+      const stationary = speed === 0 && sit === 0
+      if (!stationary || !still)
+        for (const panel of [skirt, front]) {
+          const g = panel.geometry,
+            pos = g.attributes.position
+          for (let i = 0; i < pos.count; i++) {
+            const { x, y, z, v, side, forward } = folds[k++],
+              lo = (1 - v) ** 1.67
+            const sweep = lo * stride * (0.22 + run * 0.12),
+              reach = lo * abs(stride) * (0.143 + 0.14 * run)
+            pos.setXYZ(
+              i,
+              x + 0.014 * lo * drift,
+              y + bounce * v + 0.023 * lo * abs(stride) + sit * (1 - v) * 0.55,
+              z + side * sweep + forward * reach + sit * (1 - v) * 0.46,
+            )
+          }
+          pos.needsUpdate = true
+          g.computeVertexNormals()
         }
-        pos.needsUpdate = true
-        g.computeVertexNormals()
-      }
+      still = stationary
       for (let i = 0; i < sp.count; i++) {
         const wave = ease((0.3 - rest[i * 3 + 1]) / 0.76)
         sp.setXYZ(

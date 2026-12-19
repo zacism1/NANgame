@@ -1,3 +1,4 @@
+import { nearby } from './spatial.js'
 import * as T from 'three'
 import { buildWorld } from './world.js'
 import { mustang } from './mustang.js'
@@ -5,21 +6,17 @@ import { character } from './nan.js'
 import { simulation } from './sim.js'
 import { sin, cos, PI, lerp, ease, min, max, clamp, abs } from './math.js'
 
-export async function game(canvas, progress, notify, mobile) {
+export function game(canvas, images, notify, mobile) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
-  const loader = new T.TextureLoader()
-  let count = 0
-  const [face, carMap, sky, botany, silk] = await Promise.all(
-    ['smile', 'gt', 'sky', 'botany', 'silk'].map(async (n) => {
-      const t = await loader.loadAsync('./assets/' + n + '.webp')
-      t.colorSpace = T.SRGBColorSpace
-      t.anisotropy = 4
-      progress(++count / 6)
-      return t
-    }),
-  )
+  const [face, carMap, sky, botany, silk] = images.map((image) => {
+    const t = new T.Texture(image)
+    t.colorSpace = T.SRGBColorSpace
+    t.anisotropy = 4
+    t.needsUpdate = true
+    return t
+  })
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.038, 270)
   sky.mapping = T.EquirectangularReflectionMapping
@@ -59,11 +56,13 @@ export async function game(canvas, progress, notify, mobile) {
   const fill = new T.DirectionalLight(0xfff1e0, 1.02)
   fill.position.set(-0.39, 0.41, 0.92)
   scene.add(sun, sun.target, fill, new T.HemisphereLight(0xdceaff, 0xffe7d3, 1.4))
-  const { stars, obstacles, blocks } = buildWorld(scene, botany)
+  const { stars, obstacles, blocks, damage } = buildWorld(scene, botany)
+  const occluders = nearby(blocks, 12)
+  const shake = !matchMedia('(prefers-reduced-motion:reduce)').matches
   const auto = mustang(carMap, sky),
     person = character(face, silk, sky)
   scene.add(auto.root, person.root)
-  const state = simulation(obstacles, notify)
+  const state = simulation(obstacles, notify, damage)
   let vw = 0,
     vh = 0,
     ratio = mobile ? 1.35 : 1.75,
@@ -85,7 +84,9 @@ export async function game(canvas, progress, notify, mobile) {
       dz = cos(yaw) * cos(pitch),
       dy = sin(pitch)
     // Shorten the boom at fences and walls, including on reverse and on foot.
-    for (const [a, b, c, d, h] of blocks) {
+    for (const rect of occluders(camTarget.x, camTarget.z)) {
+      if (rect.owner?.broken) continue
+      const [a, b, c, d, h] = rect
       const ix = (a - 0.19 - camTarget.x) / (dx || 1e-8),
         ox = (c + 0.19 - camTarget.x) / (dx || 1e-8)
       const iz = (b - 0.19 - camTarget.z) / (dz || 1e-8),
@@ -131,6 +132,11 @@ export async function game(canvas, progress, notify, mobile) {
       const dist = lerp(4.47 + narrow * 2.55, 6.26 + abs(car.speed) * 0.045 + narrow * 3.6, mix)
       follow(x, lerp(1.06, 0.978, mix), z, camYaw, dist, pitch, -0.68 * (1 - mix), mix > 0.49)
     }
+    if (shake && state.shock) {
+      camera.position.y += state.shock * 0.11 * sin(66 * time)
+      camera.rotateZ(state.shock * 0.022 * sin(51 * time))
+    }
+    damage.flush()
     camera.updateProjectionMatrix()
     dome.position.copy(camera.position)
     sun.target.position.set(x, 0, z)
@@ -149,7 +155,7 @@ export async function game(canvas, progress, notify, mobile) {
     person.root.visible = nan.sit < 0.94
     person.root.position.set(nan.x, 0.031, nan.z)
     person.root.rotation.y = PI - nan.yaw
-    person.pose(time, dt, nan.speed, nan.sit)
+    if (person.root.visible) person.pose(time, dt, nan.speed, nan.sit)
     stars.forEach((o, i) => {
       o.visible = !state.collected.has(i)
       o.rotation.y = time * 1.7 + i
@@ -171,6 +177,5 @@ export async function game(canvas, progress, notify, mobile) {
     }
   }
   draw(0)
-  progress(1)
   return { state, draw }
 }
