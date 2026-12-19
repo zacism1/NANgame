@@ -1,3 +1,4 @@
+import { daylight } from './atmosphere.js'
 import { nearby } from './spatial.js'
 import * as T from 'three'
 import { buildWorld } from './world.js'
@@ -10,7 +11,7 @@ export function game(canvas, images, notify, mobile) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
-  const [face, carMap, sky, botany, silk] = images.map((image) => {
+  const [face, carMap, sky, botany, silk, hills, fronts] = images.map((image) => {
     const t = new T.Texture(image)
     t.colorSpace = T.SRGBColorSpace
     t.anisotropy = 4
@@ -20,43 +21,9 @@ export function game(canvas, images, notify, mobile) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.038, 270)
   sky.mapping = T.EquirectangularReflectionMapping
-  // Keep the full photographic panorama on the paint. Draw the sky
-  // separately so a close tree in the reflection never towers over the suburb.
-  const dome = new T.Mesh(
-    new T.SphereGeometry(245, 48, 28),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      vertexShader: `varying vec3 dir;
-    void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 dir;
-    void main(){
-     vec3 v=normalize(dir);
-     float h=pow(max(0.,v.y),.56);
-     float glow=max(0.,dot(v,normalize(vec3(.82,.17,-.54))));
-     vec3 sky=mix(vec3(.84,.89,.96),vec3(.046,.26,.78),smoothstep(.0,.91,h));
-     sky+=vec3(.36,.15,.015)*pow(glow,8.)+vec3(1.,.82,.45)*pow(glow,90.);
-     gl_FragColor=vec4(sky,1.);
-     #include <colorspace_fragment>
-    }`,
-    }),
-  )
-  dome.renderOrder = -10
-  scene.add(dome)
-  scene.fog = new T.FogExp2(0xe1e6ed, 0.006)
-  const sun = new T.DirectionalLight(0xffe4bd, 2.06)
-  sun.castShadow = true
-  sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048)
-  Object.assign(sun.shadow.camera, { left: -23, right: 23, top: 23, bottom: -23, near: 0.3, far: 95 })
-  sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.normalBias = 0.026
-  sun.shadow.bias = -0.0003
-  // Warm reflected light from the driveway models the face and silk even
-  // with the sun behind Nan. A cooler sky keeps the paint reflections blue.
-  const fill = new T.DirectionalLight(0xfff1e0, 1.02)
-  fill.position.set(-0.39, 0.41, 0.92)
-  scene.add(sun, sun.target, fill, new T.HemisphereLight(0xdceaff, 0xffe7d3, 1.4))
-  const { stars, obstacles, blocks, damage } = buildWorld(scene, botany)
+  const light = daylight(scene, hills, mobile)
+  const clock = { value: 0 }
+  const { stars, obstacles, blocks, damage, wildlife } = buildWorld(scene, botany, fronts, hills, clock)
   const occluders = nearby(blocks, 12)
   const shake = !matchMedia('(prefers-reduced-motion:reduce)').matches
   const auto = mustang(carMap, sky),
@@ -116,12 +83,12 @@ export function game(canvas, images, notify, mobile) {
     if (intro) {
       const zoom = ease(time / 2.1),
         pan = ease((time - 2.25) / 3.1)
-      const close = lerp(1.96, 0.718, zoom) + narrow * 0.48
-      const pull = ease((pan - 0.32) / 0.68)
+      const close = lerp(2.04, 0.77, zoom) + narrow * 0.48
+      const pull = ease((pan - 0.12) / 0.88)
       camera.fov = lerp(42 + narrow * 18, camera.fov, pan)
       follow(
         nan.x,
-        lerp(lerp(1.236, 1.48, zoom), 1.06, pan),
+        lerp(lerp(1.224, 1.504, zoom), 1.06, pan),
         nan.z,
         nan.yaw + PI * (1 + pan),
         lerp(close, 4.47 + narrow * 2.55, pull),
@@ -138,9 +105,9 @@ export function game(canvas, images, notify, mobile) {
     }
     damage.flush()
     camera.updateProjectionMatrix()
-    dome.position.copy(camera.position)
-    sun.target.position.set(x, 0, z)
-    sun.position.set(x + 26, 32, z - 18)
+    clock.value = time
+    light(camera, x, z)
+    wildlife(time, x, z)
     auto.root.position.set(car.x, 0.038, car.z)
     auto.root.rotation.y = -car.yaw
     auto.update(

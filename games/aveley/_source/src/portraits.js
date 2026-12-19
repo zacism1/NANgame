@@ -18,12 +18,12 @@ const contour = [
   [154, 322, 354, -376],
   [228, 305, 344, -302],
   [295, 283, 337, -205],
-  [357, 255, 330, -88],
-  [409, 213, 324, 38],
-  [457, 154, 319, 142],
-  [492, 93, 306, 201],
-  [511, 48, 280, 227],
-  [517, 2, 251, 249],
+  [357, 257, 334, -106],
+  [409, 219, 328, -23],
+  [457, 169, 318, 74],
+  [492, 116, 301, 160],
+  [511, 64, 282, 204],
+  [517, 2, 241, 239],
 ]
 // Per-photo measurements in a common 520px or 800px tall reference view.
 // Each row maps a landmark to image y, midline x and local image scale.
@@ -190,7 +190,7 @@ function relief(x, y, smiling) {
   return (
     31 * bump(0, 96, 52, 135) +
     22 * bump(0, 153, 63, 100) +
-    63 * bump(0, 196, 62, 47) +
+    60 * bump(0, 196, 66, 51) +
     31 * bump(66, 213, 35, 31) -
     10 * bump(41, 226, 22, 15) +
     11 * bump(0, 223, 19, 29) -
@@ -203,7 +203,7 @@ function relief(x, y, smiling) {
     14 * bump(0, lips - 14, 98, 21) +
     19 * bump(0, lips + 18, 87, 22) -
     9 * bump(0, 395, 80, 25) +
-    30 * bump(0, 448, 124, 53) -
+    23 * bump(0, 448, 134, 63) -
     8 * bump(smiling ? 131 : 117, lips, 25, 30)
   )
 }
@@ -214,8 +214,10 @@ function face(n, map) {
     uv = [],
     idx = [],
     weights = []
-  const W = 76,
-    H = 67
+  const lift = [],
+    close = []
+  const W = 112,
+    H = 96
   for (let j = 0; j <= H; j++) {
     // Smaller steps near the ends avoid flattening the crown and chin.
     const y = -10 - 527 * cos((j / H) * PI)
@@ -233,6 +235,20 @@ function face(n, map) {
       const jaw = smooth(y, 124, 354) * (1 - smooth(y, 417, 517))
       const width = n === 2 ? 1 - jaw * 0.109 : n === 1 ? 1 - jaw * 0.036 : 1
       pos.push(x * width * 0.000982, -y * 0.000979, z * 0.001)
+      // Relative displacements in head space. The smile lifts the corners
+      // of the mouth and cheek pads while the upper lids roll forward.
+      const mask = smooth(c, 0.22, 0.68)
+      const muscle = (cx, cy, w, h) => mask * exp(-(((abs(x) - cx) / w) ** 2 + ((y - cy) / h) ** 2))
+      const corner = muscle(140, 295, 84, 62)
+      const pad = muscle(183, 125, 109, 118)
+      const brow = muscle(155, -82, 118, 56)
+      lift.push(
+        Math.sign(x) * corner * 0.014,
+        0.026 * corner + 0.015 * pad + 0.009 * brow,
+        0.011 * pad + 0.004 * corner,
+      )
+      const lid = muscle(148, -22, 80, 26)
+      close.push(0, -0.016 * lid, 0.009 * lid)
       // Feather the source photo into the temple before any hair, clothing
       // or backdrop in that row can wrap around the jaw.
       // Keep the visible face at the measured eye spacing. Ease the outer
@@ -248,7 +264,8 @@ function face(n, map) {
       const temple = (1 - smooth(c, 0.22, 0.56)) * (1 - smooth(y, -159, 32))
       // Blend the occluded cheek and underside into skin before reaching
       // the edge of the photograph, so background never wraps around the jaw.
-      const fade = Math.max(edge, 1 - smooth(c, 0.09, 0.495), smooth(y, 479, 520))
+      const jawFade = smooth(y, 350, 483) * (1 - smooth(c, 0.38, 0.82))
+      const fade = Math.max(edge, jawFade, 1 - smooth(c, 0.13, 0.53), smooth(y, 470, 514))
       weights.push(fade, Math.max(scalp, temple, 1 - smooth(c, -0.66, -0.22)))
       const p = j * (W + 1) + i
       if (j && i) idx.push(p - W - 2, p - 1, p, p - W - 2, p, p - W - 1)
@@ -263,26 +280,59 @@ function face(n, map) {
     g.setAttribute(key, new T.Float32BufferAttribute(buf, size))
   g.setIndex(idx)
   g.computeVertexNormals()
-  const m = new T.MeshStandardMaterial({ map, roughness: 0.91 })
+  g.morphTargetsRelative = true
+  g.morphAttributes.position = [new T.Float32BufferAttribute(lift, 3), new T.Float32BufferAttribute(close, 3)]
+  const blink = { value: 0 }
+  const m = new T.MeshStandardMaterial({ map, roughness: 0.75 })
   m.onBeforeCompile = (s) => {
+    s.uniforms.blink = blink
     s.uniforms.complexion = { value: new T.Color(look.skin) }
     s.vertexShader =
       'attribute vec2 weights; varying vec2 vFade;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFade=weights;')
     s.fragmentShader =
-      'varying vec2 vFade; uniform vec3 complexion;\n' +
+      'varying vec2 vFade; uniform vec3 complexion; uniform float blink;\n' +
       s.fragmentShader.replace(
         '#include <map_fragment>',
         `
     vec3 skin=texture2D(map,vMapUv).rgb;
-    vec3 temple=mix(complexion*.83,vec3(.014,.008,.008),vFade.y);
+    // The two eyes have different tilts. Work in the portrait's measured
+    // texel coordinates so the eyelid edge follows the lashes on a turn.
+    vec2 px=vec2(vMapUv.x,1.-vMapUv.y)*vec2(800.,1120.);
+    float side=step(409.,px.x);
+    vec2 q=px-mix(vec2(274.,579.),vec2(552.,570.),side);
+    float outer=(side*2.-1.)*q.x/81.;
+    float across=clamp(1.-outer*outer,0.,1.);
+    float rim=12.-outer*12.;
+    float top=rim-37.*across;
+    float bottom=rim+13.*across;
+    float lid=mix(top,bottom,blink);
+    if(blink>.001 && abs(outer)<1.1 && q.y>-47. && q.y<45.){
+      vec3 tone=texture2D(map,vec2(vMapUv.x,1.-(mix(579.,570.,side)-33.-outer*6.)/1120.)).rgb;
+      float cover=smoothstep(top-10.,top+2.,q.y)*(1.-smoothstep(lid-1.,lid+4.,q.y));
+      float lashes=(1.-smoothstep(1.,5.,abs(q.y-lid)))*smoothstep(.0,.25,across);
+      vec3 lidColor=mix(tone,complexion,.29)*mix(1.06,.67,smoothstep(top-6.,lid+3.,q.y));
+      float amount=smoothstep(.0,.28,blink)*(1.-smoothstep(.86,1.075,abs(outer)));
+      skin=mix(skin,mix(lidColor,vec3(.031,.011,.008),lashes),max(cover,lashes)*amount);
+    }
+    vec3 temple=mix(complexion*.88,vec3(.014,.008,.008),vFade.y);
     vec3 albedo=mix(skin,temple,vFade.x);
-    diffuseColor.rgb*=albedo*.78;
-    totalEmissiveRadiance+=albedo*.39;
+    diffuseColor.rgb*=albedo*.86;
+    totalEmissiveRadiance+=albedo*mix(.32,.12,vFade.x);
   `,
       )
   }
-  return new T.Mesh(g, m)
+  const portrait = new T.Mesh(g, m)
+  portrait.name = 'Expression'
+  portrait.userData.animate = (time, stride) => {
+    const phase = (time + 0.13) % 8.3
+    const pulse = (t) => smooth(t, -0.085, 0.003) * (1 - smooth(t, 0.025, 0.15))
+    blink.value = pulse(phase - 1.42) + pulse(phase - 4.92) + pulse(phase - 7.85)
+    portrait.morphTargetInfluences[0] =
+      0.44 * sin(1.31 * time - 0.63) + 0.19 * sin(2.66 * time) + 0.09 * stride
+    portrait.morphTargetInfluences[1] = blink.value
+  }
+  return portrait
 }
 
 let hair
@@ -308,7 +358,13 @@ function strands() {
   const tex = new T.CanvasTexture(c)
   tex.colorSpace = T.SRGBColorSpace
   tex.wrapS = tex.wrapT = T.RepeatWrapping
-  hair = new T.MeshStandardMaterial({ map: tex, roughness: 0.59, side: T.DoubleSide })
+  hair = new T.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.49,
+    bumpMap: tex,
+    bumpScale: 0.0008,
+    side: T.DoubleSide,
+  })
   return hair
 }
 // One flowing surface wraps the skull. The front edges start along Nan's
@@ -392,6 +448,27 @@ function hairMesh(n) {
         })
       }
     }
+  if (up) {
+    // Small swept sections break up the hairline and run behind each ear.
+    for (const side of [1, -1])
+      for (let k = 0; k < 14; k++) {
+        const base = 0.263 + 0.019 * k
+        strip(3, 16, (u, t) => {
+          const f = base + (0.754 + sin(k * 2.4) * 0.07 - base) * t
+          const alongEdge = (k % 4) * 0.006 - 0.012 + 0.015 * sin(t * PI * 1.2 + k * 0.95)
+          const [x, y, z] = contourAt(side === 1 ? alongEdge : 1 - alongEdge, f)
+          const volume = Math.pow(sin(PI * t), 0.65)
+          const r = (0.003 + 0.002 * (k % 3)) * volume
+          return [
+            x + side * (volume * 0.008 + r * cos(u * PI * 2)),
+            y - 0.024 * t * volume,
+            z + r * sin(u * PI * 2) + volume * 0.009,
+            u * 0.09 + k * 0.11,
+            t,
+          ]
+        })
+      }
+  }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
@@ -401,7 +478,9 @@ function hairMesh(n) {
 }
 export function nanHead(n, loadTex) {
   const head = new T.Group()
-  head.add(face(n, loadTex(looks[n].photo)), hairMesh(n))
+  const portrait = face(n, loadTex(looks[n].photo))
+  head.add(portrait, hairMesh(n))
+  head.userData.animate = portrait.userData.animate
   if (n === 4) {
     // Only the hair knot comes from the original squinting expression.
     const g = new T.SphereGeometry(1, 24, 16),

@@ -10,18 +10,37 @@ export function character(face, silk, env) {
   const root = new T.Group(),
     frame = group(root),
     torso = group(frame, 0, 0.87, 0)
-  const skin = paint(0xc78669, 0.68),
+  const skin = paint(0xd39375, 0.62),
     gold = paint(0xffc75e, 0.24, 0.6),
     ruby = paint(0xb40b24, 0.18, 0.23),
     pearl = paint(0xfff5d8, 0.32, 0.17)
+  const innerEar = paint(0xa05a42, 0.82)
+  skin.emissive.setHex(0x3e1f17)
+  skin.emissiveIntensity = 0.46
   const satin = paint(0x830923, 0.46, 0.09),
     sole = paint(0x422620)
   const cloth = new T.MeshStandardMaterial({
     map: silk,
-    roughness: 0.58,
-    metalness: 0.08,
+    bumpMap: silk,
+    bumpScale: 0.00048,
+    roughness: 0.49,
+    metalness: 0.12,
+    envMap: env,
+    envMapIntensity: 0.46,
     side: T.DoubleSide,
   })
+  // Raised brighter threads pick up the sun as the cloth changes angle.
+  cloth.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',
+      `
+      #include <roughnessmap_fragment>
+      float brocade=smoothstep(.065,.52,diffuseColor.g);
+      roughnessFactor-=brocade*.19;
+      diffuseColor.rgb*=1.+brocade*.15;
+    `,
+    )
+  }
   for (const m of [gold, ruby, pearl]) {
     m.envMap = env
     m.envMapIntensity = 1.15
@@ -68,15 +87,28 @@ export function character(face, silk, env) {
     }
     bead(p, ruby, x, y, z + 0.24 * r, 0.48 * r, 0.66 * r, 0.34 * r)
   }
+  const drops = []
   // Jasmine flowers, comb and drop earrings. Head-space measurements are in
   // units of one head height and follow the actual animated skull.
   for (const s of [-1, 1]) {
     bead(pins, skin, 0.315 * s, -0.043, -0.01, 0.072, 0.118, 0.052)
+    bead(pins, innerEar, 0.375 * s, -0.043, 0, 0.011, 0.071, 0.032)
+    const earRim = []
+    for (let j = 0; j <= 9; j++) {
+      const a = -0.6 + j * 0.548
+      earRim.push([s * (0.366 + 0.012 * cos(a)), 0.088 * cos(a) - 0.032, 0.046 * sin(a) - 0.012])
+    }
+    rope(pins, skin, earRim, 0.012)
+    const drop = group(head, 0.36 * s, -0.125, 0.036)
+    drops.push(drop)
     bead(pins, gold, 0.358 * s, -0.122, 0.034, 0.039)
     bead(pins, ruby, 0.36 * s, -0.124, 0.064, 0.019)
-    bead(pins, gold, 0.36 * s, -0.193, 0.043, 0.009, 0.06, 0.009)
-    bead(pins, gold, 0.36 * s, -0.253, 0.047, 0.043, 0.065, 0.038)
-    bead(pins, pearl, 0.36 * s, -0.262, 0.066, 0.029, 0.043, 0.033)
+    bead(drop, gold, 0, -0.062, 0, 0.007, 0.062, 0.008)
+    bead(drop, gold, 0, -0.126, 0.008, 0.043, 0.065, 0.038)
+    bead(drop, pearl, 0, -0.134, 0.031, 0.029, 0.043, 0.033)
+    for (let j = -1; j < 2; j++)
+      bead(drop, gold, j * 0.021, -0.189 + 0.008 * abs(j), 0.014, 0.009, 0.024, 0.01)
+    bundle(drop)
   }
   for (let i = 0; i < 6; i++) {
     const a = i * 0.3 - 0.3,
@@ -107,9 +139,9 @@ export function character(face, silk, env) {
     [0.282, 0.144, 0.095, 0.008],
     [0.37, 0.154, 0.088, 0.009],
     [0.406, 0.17, 0.083, 0.006],
-    [0.443, 0.179, 0.079, 0],
-    [0.463, 0.166, 0.071, -0.002],
-    [0.472, 0.13, 0.068, -0.002],
+    [0.443, 0.19, 0.08, 0],
+    [0.463, 0.174, 0.071, -0.002],
+    [0.472, 0.133, 0.068, -0.002],
     [0.483, 0.091, 0.061, 0],
     [0.501, 0.065, 0.054, 0.002],
     [0.525, 0.054, 0.05, 0.006],
@@ -125,7 +157,8 @@ export function character(face, silk, env) {
       y = neck.getY(i),
       z = neck.getZ(i)
     const collar = 0.095 * Math.exp(-(((y - 0.456 - abs(x) * 0.09) / 0.009) ** 2)) * ease(z / 0.055)
-    const value = 1 - 0.43 * ease((y - 0.49) / 0.086) - collar
+    const hollow = 0.12 * Math.exp(-((x / 0.023) ** 2) - ((y - 0.47) / 0.023) ** 2) * ease(z / 0.042)
+    const value = 1 - 0.38 * ease((y - 0.494) / 0.087) - collar - hollow
     shades.push(value, value * 0.995, value)
   }
   neckline.geometry.setAttribute('color', new T.Float32BufferAttribute(shades, 3))
@@ -173,7 +206,14 @@ export function character(face, silk, env) {
     [0.071, 0.49, 0.052],
     [0.061, 0.515, 0.005],
   ]
-  rope(ornaments, gold, chain, 0.0044)
+  rope(ornaments, gold, chain, 0.0031)
+  const line = new T.CatmullRomCurve3(chain.map((p) => new T.Vector3(...p)))
+  for (let i = 1; i < 23; i++) {
+    const p = line.getPoint(i / 23)
+    const length = 0.003 + 0.007 * sin((i * PI) / 23)
+    bead(ornaments, gold, p.x, p.y - length * 0.5, p.z + 0.001, 0.004, length, 0.0033)
+    if (i % 2 === 0) bead(ornaments, pearl, p.x, p.y - length * 1.43, p.z + 0.004, 0.0035)
+  }
   clasp(ornaments, 0, 0.418, 0.099, 0.012)
   bead(ornaments, pearl, 0, 0.395, 0.106, 0.005, 0.009, 0.005)
   // One continuous beaded sabai over Nan's left shoulder. Sections run
@@ -209,6 +249,28 @@ export function character(face, silk, env) {
     }
     return [x, y, z, 0.502 + u * 0.496, 0.002 + v * 0.996]
   })
+  // Tassels and woven trim use the same moving hem as the silk.
+  const fringe = group(torso)
+  for (let k = 0; k <= 26; k++) {
+    const a = sash.geometry.attributes.position
+    const x = a.getX(k),
+      y = a.getY(k),
+      z = a.getZ(k)
+    const long = 0.033 + 0.019 * (k % 2)
+    bead(fringe, gold, x, y - long * 0.45, z - 0.001, 0.0015, long * 0.55, 0.0015)
+    bead(fringe, gold, x, y - long, z - 0.001, 0.0028, 0.004, 0.0028)
+    if (k % 2 === 1) bead(fringe, pearl, x, y - long - 0.004, z - 0.001, 0.0021)
+  }
+  bundle(fringe)
+  for (const edge of [0, 26]) {
+    const a = sash.geometry.attributes.position,
+      points = []
+    for (let j = 36; j <= 63; j += 1) {
+      const k = 27 * j + edge
+      points.push([a.getX(k), a.getY(k) + 0.0008, a.getZ(k) + 0.0023])
+    }
+    rope(ornaments, gold, points, 0.00165)
+  }
   clasp(ornaments, 0.109, 0.427, 0.118, 0.021)
   bundle(ornaments)
 
@@ -285,9 +347,9 @@ export function character(face, silk, env) {
         skin,
         -s * 0.008,
         -0.099 + 0.005 * abs(k - 2),
-        0.021 - k * 0.014,
+        0.024 - k * 0.016,
         0.0085,
-        0.042 - 0.004 * abs(k - 2),
+        0.044 - 0.005 * abs(k - 1),
         0.0085,
       ).rotation.z = -s * 0.19
     bundle(hand)
@@ -329,18 +391,26 @@ export function character(face, silk, env) {
       const stride = cos(phase) * moving,
         drift = sin(phase) * moving
       const bounce = 0.016 * moving * abs(sin(phase))
+      head.userData.animate(time, stride)
+      const breathing = sin(time * 1.91)
+      drops.forEach((p, i) => {
+        p.rotation.x = 0.057 * sin(time * 3 + i * 0.37) + 0.17 * stride
+        p.rotation.z = (i ? 1 : -1) * 0.065 + 0.04 * cos(time * 2.67) + drift * 0.09
+      })
+      frame.position.x = 0.012 * drift + 0.002 * sin(time * 1.12)
       frame.position.y = 0.003 - sit * 0.48
       torso.position.y = 0.87 + bounce + 0.002 * sin(time * 2.2)
-      torso.rotation.y = 0.095 * drift
+      torso.rotation.z = -0.022 * drift + 0.006 * breathing
+      torso.rotation.y = 0.095 * drift + 0.019 * sin(time * 1.18)
       torso.rotation.x = 0.08 * run + sit * 0.24
-      head.rotation.y = 0.079 * sin(time * 1.21) - torso.rotation.y * 0.86
-      head.rotation.z = 0.018 * sin(time * 1.61)
-      head.rotation.x = 0.011 * cos(time * 1.65)
+      head.rotation.y = 0.057 * sin(time * 1.21) + 0.041 * sin(time * 2.43) - torso.rotation.y * 0.86
+      head.rotation.z = 0.026 * sin(time * 1.61)
+      head.rotation.x = 0.018 * cos(time * 1.65) + 0.016 * sin(time * 3.2)
       for (const { s, arm, elbow, wrist, foot } of limbs) {
         const swing = s * stride,
           raise = max(0, -s * drift)
         arm.rotation.x = swing * (0.325 + 0.26 * run) + 0.078 - 0.64 * sit
-        arm.rotation.z = s * (0.173 + 0.022 * cos(time * 2.2) + 0.04 * run)
+        arm.rotation.z = s * (0.116 + 0.022 * cos(time * 2.2) + 0.04 * run)
         elbow.rotation.x = -0.22 - 0.52 * run - 0.83 * sit
         wrist.rotation.z = -s * 0.106
         foot.position.z = swing * (0.21 + 0.117 * run) + sit * 0.39
@@ -369,14 +439,12 @@ export function character(face, silk, env) {
           g.computeVertexNormals()
         }
       still = stationary
+      const sway = 0.012 * sin(2.2 * time) + 0.042 * drift
+      const trail = -0.014 * sin(1.96 * time) - run * 0.24 - 0.025 * moving
+      fringe.position.set(sway, 0, trail)
       for (let i = 0; i < sp.count; i++) {
         const wave = ease((0.3 - rest[i * 3 + 1]) / 0.76)
-        sp.setXYZ(
-          i,
-          rest[i * 3] + wave * (0.01 * sin(2.2 * time) + 0.049 * drift),
-          rest[i * 3 + 1],
-          rest[i * 3 + 2] - wave * (0.012 * sin(2 * time) + run * 0.24),
-        )
+        sp.setXYZ(i, rest[i * 3] + wave * sway, rest[i * 3 + 1], rest[i * 3 + 2] - wave * -trail)
       }
       sp.needsUpdate = true
       shadow.visible = sit < 0.2

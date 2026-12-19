@@ -1,6 +1,8 @@
+import { swans } from './wildlife.js'
+import { water } from './atmosphere.js'
 import { damageSystem } from './damage.js'
 import * as T from 'three'
-import { mesh, paint } from './mesh.js'
+import { mesh } from './mesh.js'
 import { sin, cos, PI, min, max, random } from './math.js'
 import { avenues, streets, roads, bounds, west, outer, north, south, end, start, targets } from './layout.js'
 
@@ -62,7 +64,7 @@ function hipped() {
     return g
   })
 }
-export function buildWorld(scene, botany) {
+export function buildWorld(scene, botany, fronts, hills, clock) {
   const rng = random(9517),
     choose = (a) => a[Math.floor(rng() * a.length)]
   const obstacles = [],
@@ -71,6 +73,7 @@ export function buildWorld(scene, botany) {
     temp = new T.Object3D(),
     hip = hipped(),
     masonry = baseCube.clone(),
+    stone = new T.IcosahedronGeometry(1, 0),
     stem = new T.CylinderGeometry(0.29, 0.63, 1, 9)
   let owner = null
   const damage = damageSystem(scene)
@@ -93,7 +96,54 @@ export function buildWorld(scene, botany) {
       }
   })
   facing.repeat.set(5, 1)
+  const decor = random(69127)
   const wallMat = new T.MeshLambertMaterial({ map: facing })
+  wallMat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `
+      #include <map_fragment>
+      float base=smoothstep(0.,.18,vMapUv.y);
+      float eaves=smoothstep(.7,1.,vMapUv.y);
+      diffuseColor.rgb*=.69+.31*base-.42*eaves;
+    `,
+    )
+  }
+  // Four UV bands share one texture. Keep the sills, doors, mullions and
+  // canopy separate for real depth and to let the structure break apart.
+  const finish = new T.MeshPhongMaterial({ map: fronts, specular: 0x242631, shininess: 29 })
+  const panels = Array.from({ length: 4 }, (_, tile) => {
+    const g = baseCube.clone(),
+      uv = g.attributes.uv
+    for (let i = 0; i < uv.count; i++)
+      uv.setXY(i, 0.01 + uv.getX(i) * 0.98, 0.757 - 0.25 * tile + uv.getY(i) * 0.236)
+    return g
+  })
+  const paving = baseCube.clone()
+  const brickDrive = pattern('#85817c', 13, brick)
+  brickDrive.repeat.set(1.85, 2.5)
+  const pavingMat = new T.MeshLambertMaterial({ map: brickDrive })
+  // Local soft contact shadows under garden beds, trunks and porches.
+  // Single instanced pass, no extra framebuffer on mobile.
+  const gradient = document.createElement('canvas')
+  gradient.width = gradient.height = 96
+  const pen = gradient.getContext('2d')
+  const falloff = pen.createRadialGradient(48, 48, 2, 48, 48, 48)
+  falloff.addColorStop(0, 'rgba(27,18,12,.62)')
+  falloff.addColorStop(0.48, 'rgba(32,22,21,.32)')
+  falloff.addColorStop(1, 'rgba(32,22,21,0)')
+  pen.fillStyle = falloff
+  pen.fillRect(0, 0, 96, 96)
+  const soft = new T.MeshBasicMaterial({
+    map: new T.CanvasTexture(gradient),
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+  })
+  const shadowPlane = new T.PlaneGeometry().rotateX(-PI / 2)
+  const contact = (x, z, w, d, rot = 0, y = -0.028) =>
+    instance(shadowPlane, soft, 0xffffff, x, y, z, w, 1, d, rot)
   const flat = new T.MeshLambertMaterial(),
     roofMat = new T.MeshLambertMaterial({ side: T.DoubleSide, map: roofing })
   const canopy = new T.MeshLambertMaterial({
@@ -103,7 +153,21 @@ export function buildWorld(scene, botany) {
     emissive: 0x253417,
     emissiveIntensity: 0.36,
   })
-  const cards = [0, 1].map((type) => {
+  canopy.onBeforeCompile = (shader) => {
+    shader.uniforms.clock = clock
+    shader.vertexShader =
+      'uniform float clock;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      vec3 base=instanceMatrix[3].xyz;
+      float wind=sin(dot(base.xz,vec2(.53,.28))+clock*1.65)+.38*sin(clock*3.83+base.z);
+      transformed.x+=wind*(position.y+.5)*.033;
+    `,
+      )
+  }
+  const cards = [0, 1, 2].map((type) => {
     const g = new T.BufferGeometry()
     g.setAttribute(
       'position',
@@ -112,9 +176,11 @@ export function buildWorld(scene, botany) {
     g.setAttribute(
       'uv',
       new T.Float32BufferAttribute(
-        type
-          ? [0.01, 0.015, 0.49, 0.015, 0.49, 0.49, 0.01, 0.49]
-          : [0.504, 0.54, 0.996, 0.54, 0.996, 0.985, 0.504, 0.985],
+        type === 2
+          ? [0.515, 0.007, 0.991, 0.007, 0.991, 0.492, 0.515, 0.492]
+          : type
+            ? [0.01, 0.015, 0.49, 0.015, 0.49, 0.49, 0.01, 0.49]
+            : [0.504, 0.54, 0.996, 0.54, 0.996, 0.985, 0.504, 0.985],
         2,
       ),
     )
@@ -169,13 +235,41 @@ export function buildWorld(scene, botany) {
     plane.receiveShadow = true
     return plane
   }
-  const grass = pattern('#809451', 43, (c, r) => {
-    for (let i = 0; i < 6500; i++) {
+  const grass = pattern('#839559', 48, (c, r) => {
+    for (let i = 0; i < 240; i++) {
+      c.fillStyle = i % 2 ? '#e9c7610d' : '#1043290f'
+      c.beginPath()
+      c.ellipse(r() * 512, r() * 512, 17 + r() * 28, 12 + r() * 31, r() * PI, 0, 2 * PI)
+      c.fill()
+    }
+    for (let i = 0; i < 12000; i++) {
       c.fillStyle = r() < 0.5 ? '#e9d67e39' : '#23472224'
       c.fillRect(r() * 512, r() * 512, 2, 5)
     }
   })
-  const road = pattern('#5f6066', 29),
+  const road = pattern('#55565b', 45, (c, r) => {
+      // Fine aggregate and faded tyre paths in a ten metre wide road tile.
+      for (let i = 0; i < 8700; i++) {
+        c.fillStyle = i % 3 ? '#d4c2b821' : '#14172033'
+        c.fillRect(r() * 512, r() * 512, r() * 1.55 + 1, r() * 1.13 + 1)
+      }
+      for (const start of [38, 168, 344, 474]) {
+        for (let i = 0; i < 16; i++) {
+          c.fillStyle = '#1a141506'
+          c.fillRect(start - 2 * i, 0, 4 * i, 512)
+        }
+      }
+      for (let j = 0; j < 13; j++) {
+        let x = r() * 512,
+          y = r() * 512
+        c.beginPath()
+        c.moveTo(x, y)
+        for (let i = 0; i < 14; i++) c.lineTo((x += r() * 14 - 5), (y += r() * 10 - 4))
+        c.lineWidth = 0.5 + r()
+        c.strokeStyle = '#13161a51'
+        c.stroke()
+      }
+    }),
     pavers = pattern('#706d6d', 18, brick)
   ground(grass, -35, -10, 560, 610, -0.04, 7)
   for (const [x, z, a, b] of roads) {
@@ -183,7 +277,7 @@ export function buildWorld(scene, botany) {
       Z = (z + b) / 2,
       w = a - x,
       d = b - z
-    ground(road, X, Z, w + 10, d + 10, w ? 0.001 : 0.002, 5)
+    ground(road, X, Z, 10, w + d + 10, w ? 0.001 : 0.002, 10, w ? PI / 2 : 0)
     for (const s of [-1, 1]) {
       const len = w + d
       for (let v = 0; v < len; v += 2) {
@@ -195,6 +289,21 @@ export function buildWorld(scene, botany) {
           )
         )
           continue
+        if (v % 38 === 12 && v < len - 6) {
+          const gx = px - (w ? 0 : s * 1.14),
+            gz = pz - (w ? s * 1.14 : 0)
+          block(0x393839, gx, 0.011, gz, w ? 0.775 : 0.35, 0.018, w ? 0.35 : 0.775)
+          for (let i = -4; i <= 4; i++)
+            block(
+              0x797670,
+              gx + (w ? i * 0.082 : 0),
+              0.022,
+              gz + (w ? 0 : i * 0.082),
+              w ? 0.035 : 0.33,
+              0.01,
+              w ? 0.33 : 0.035,
+            )
+        }
         block(0xcac4b8, px, -0.046, pz, w ? 1.99 : 1.62, 0.139, w ? 1.62 : 1.99)
         block(
           0xb2afa4,
@@ -209,11 +318,34 @@ export function buildWorld(scene, botany) {
     }
     if (w) for (let v = x + 7; v < a - 5; v += 9) block(0xeae7d6, v, 0.004, z, 3, 0.005, 0.09)
   }
+  const barkMap = pattern('#cfc5b9', 26, (c, r) => {
+    for (let j = 0; j < 600; j++) {
+      const x = r() * 512,
+        y = r() * 512
+      c.beginPath()
+      c.moveTo(x, y)
+      c.bezierCurveTo(x + 8, y + 22, x - 14, y + 40, x + 1, y + 83 * r())
+      c.lineWidth = r() * 6
+      c.strokeStyle = r() < 0.5 ? '#6854474f' : '#ffecc750'
+      c.stroke()
+    }
+  })
+  barkMap.repeat.set(1, 2)
+  const wood = new T.MeshLambertMaterial({ map: barkMap })
   const botanical = random(2971)
   function leaves(x, y, z, size, type = 0) {
     const count = type ? 3 : 4,
       base = rng() * PI
-    const tint = type ? 0xabc882 : botanical() < 0.5 ? 0xb4c897 : 0x97b581
+    const tint =
+      type === 2
+        ? 0xffecd8
+        : type
+          ? decor() < 0.45
+            ? 0x9cb576
+            : 0xc7db9e
+          : botanical() < 0.5
+            ? 0xb4c897
+            : 0x97b581
     for (let j = 0; j < count; j++) {
       const a = base + (j * PI) / count
       instance(
@@ -234,10 +366,11 @@ export function buildWorld(scene, botany) {
   }
   function tree(x, z, h) {
     const parent = owner
+    contact(x, z, h * 0.54, h * 0.49)
     owner = { kind: 'tree', x, z, h, parts: [] }
     const a0 = botanical() * PI * 2
     const bark = botanical() > 0.5 ? 0x877467 : 0xa39983
-    instance(stem, flat, bark, x, h * 0.38, z, h * 0.052, h * 0.76, h * 0.052, a0, 0.037)
+    instance(stem, wood, bark, x, h * 0.38, z, h * 0.052, h * 0.76, h * 0.052, a0, 0.037)
     obstacle(x, z, h * 0.054, h * 0.054, h * 0.75)
     for (let i = 0; i < 4; i++) {
       const a = i * 2.4 + a0,
@@ -246,7 +379,7 @@ export function buildWorld(scene, botany) {
       const height = h * (0.68 + rng() * 0.16)
       instance(
         stem,
-        flat,
+        wood,
         bark,
         x + xx * 0.51,
         height - h * 0.155,
@@ -259,7 +392,7 @@ export function buildWorld(scene, botany) {
       )
       instance(
         stem,
-        flat,
+        wood,
         0xa08f79,
         x + xx * 0.65,
         height - h * 0.078,
@@ -284,7 +417,19 @@ export function buildWorld(scene, botany) {
       const [a, b] = coords(u, v)
       if (geo === hip) {
         for (const slope of hip) instance(slope, roofMat, col, a, h, b, w, H, d, rot)
-      } else instance(geo, geo === masonry ? wallMat : flat, col, a, h, b, w, H, d, rot)
+      } else
+        instance(
+          geo,
+          geo === masonry ? wallMat : panels.includes(geo) ? finish : geo === paving ? pavingMat : flat,
+          col,
+          a,
+          h,
+          b,
+          w,
+          H,
+          d,
+          rot,
+        )
     }
     function rect(u, v, w, d, h) {
       const [a, b] = coords(u, v)
@@ -305,32 +450,40 @@ export function buildWorld(scene, botany) {
     part(walls, wall + 6.8, 1.41, 0, 13.6, 2.87, w, masonry)
     rect(wall + 6.8, 0, 13.65, w, 4.5)
     part(0xf6f4eb, wall + 6.65, 2.874, 0, 14.74, 0.15, w + 0.88)
-    part(roof, wall + 6.65, 2.95, 0, 14.8, 1.95, w + 0.98, hip)
+    const rise = home || walls === 0xeee8da ? 1.95 : 1.47 + decor() * 0.83
+    part(roof, wall + 6.65, 2.95, 0, 14.8, rise, w + 0.98, hip)
+    part(roof, wall + 6.65, 2.95 + rise, 0, 5.41, 0.095, 0.176)
+    part(roof, wall - 0.756, 2.946, 0, 0.096, 0.119, w + 0.86)
+    part(roof, wall - 1.2, 2.923, drive, 0.113, 0.129, 6.56)
+    // Roof fixtures and television aerials vary by lot.
+    if (decor() < 0.4) {
+      const v = drive > 0 ? -1.21 : 1.21
+      part(0x62656a, wall + 6.54, rise + 3.15, v, 0.041, 1.9, 0.041)
+      part(0x67676b, wall + 6.54, rise + 4.08, v, 1.31, 0.031, 0.03)
+      for (let j = -2; j < 3; j++)
+        part(0x8b8d8e, wall + 6.54 + j * 0.246, rise + 4.106, v, 0.022, 0.024, 0.81 - j * 0.13)
+    }
     part(roof, wall + 1.87, 2.93, drive, 6.14, 1.27, 6.52, hip)
     part(0xeae5dc, wall + 1.87, 2.84, drive, 6.17, 0.19, 6.55)
     part(walls, wall - 0.15, 1.38, drive, 0.64, 2.8, 6.12)
     rect(wall - 0.15, drive, 0.7, 6.1, 2.8)
     const shade = choose([0x444b52, 0x9a9c99, 0xa29d96, 0xbdb9b3])
+    const openGarage = home || decor() < 0.096
+    part(0x362f27, wall - 0.489, 1.214, drive, 0.072, 2.45, 5.64)
+    part(
+      openGarage ? 0xffffff : shade,
+      wall - 0.542,
+      1.199,
+      drive,
+      0.075,
+      2.398,
+      5.52,
+      panels[openGarage ? 0 : 1],
+    )
+    for (const e of [-1, 1]) part(walls, wall - 0.543, 1.282, drive + 2.922 * e, 0.27, 2.576, 0.295)
+    part(shade, wall - 0.62, 2.51, drive, 0.17, 0.152, 5.87)
+    part(0x2d2f30, wall - 0.59, 2.399, drive, 0.14, 0.046, 5.53)
     if (home) {
-      part(0x191c20, garage - 0.17, 1.22, drive, 0.07, 2.5, 5.57)
-      part(0x36302b, garage - 0.22, 1.01, drive - 0.99, 0.08, 1.92, 3.15)
-      for (let i = 0; i < 4; i++)
-        part(0x11171b, garage - 0.3, 0.45 + i * 0.46, drive - 0.97, 0.13, 0.045, 3.15)
-      for (let j = 0; j < 12; j++)
-        part(
-          choose([0x757365, 0x45413c, 0x282c27]),
-          garage - 0.33,
-          0.64 + (j % 3) * 0.46,
-          drive - 2.2 + Math.floor(j / 3) * 0.76,
-          0.22,
-          0.33,
-          0.5,
-        )
-      for (let i = 0; i < 2; i++) {
-        part(0x263835, garage - 0.55, 0.49, drive + 0.9 + i * 0.69, 0.6, 1, 0.59)
-        part(i ? 0xcdaa36 : 0x264c43, garage - 0.55, 1, drive + 0.9 + i * 0.69, 0.69, 0.089, 0.63)
-      }
-      part(0xf7f2ca, garage - 0.26, 2.32, drive, 0.09, 0.036, 1.04)
       const [a, b] = coords(8.99, drive)
       ground(pavers, a, b, 8.6, 5.94, 0.034, 3.2, rot)
       const [fx, fz] = coords(10.1, drive + 3.3)
@@ -340,17 +493,28 @@ export function buildWorld(scene, botany) {
       rect(10.1, drive + 3.3, 5.9, 0.1, 1.83)
       owner = building
     } else {
-      part(shade, wall - 0.5, 1.188, drive, 0.1, 2.38, 5.48)
-      for (let k = 1; k <= 4; k++) part(0x676b6b, wall - 0.56, k * 0.47, drive, 0.016, 0.018, 5.46)
-      part(0xb5b2ac, (garage + 4.8) / 2, -0.037, drive, garage - 4.75, 0.129, 5.63)
+      const paved = decor() < 0.66
+      part(
+        paved ? 0xfffaf2 : 0xbfb7ae,
+        (garage + 4.8) / 2,
+        -0.032,
+        drive,
+        garage - 4.75,
+        0.13,
+        5.63,
+        paved ? paving : baseCube,
+      )
     }
     const door = drive + entry * 3.82,
       win = drive + entry * 6.62
     part(0x514b42, wall - 0.04, 1.12, door, 0.16, 2.28, 1.18)
     part(0xb2c2c2, wall - 0.18, 1.1, door + 0.4, 0.055, 0.42, 0.05)
-    part(0x5a7386, wall - 0.06, 1.42, win, 0.14, 1.89, 3.46)
-    part(0x354a57, wall - 0.14, 0.81, win, 0.025, 0.69, 3.44)
-    part(0x829199, wall - 0.14, 2.1, win, 0.025, 0.49, 3.44)
+    const glass = panels[home || decor() < 0.54 ? 2 : 3]
+    part(0x273743, wall - 0.058, 1.42, win, 0.137, 1.91, 3.57)
+    part(0xb3c4cc, wall - 0.135, 1.42, win, 0.025, 1.855, 3.44, glass)
+    // Stained entry wood and a full-height frosted sidelight.
+    part(0x85939b, wall - 0.134, 1.14, door - entry * 0.392, 0.037, 1.92, 0.21, panels[3])
+    part(0x55483e, wall - 0.153, 1.1, door - entry * 0.4, 0.034, 0.095, 0.241)
     part(0xece5d8, wall - 0.19, 0.43, win, 0.24, 0.108, 3.62)
     if (home || walls === 0xeee8da) {
       // Sloped photovoltaic panels
@@ -392,15 +556,39 @@ export function buildWorld(scene, botany) {
       part(0x70695d, wall + 7, 1.45, side * (w * 0.5 + 0.02), 2.85, 1.41, 0.075)
       part(0x526c7b, wall + 7, 1.46, side * (w * 0.5 + 0.065), 2.7, 1.29, 0.05)
     }
-    if (!home) part(0x303539, wall - 0.6, 0.77, drive, 0.087, 0.064, 0.37)
+    if (!openGarage) part(0x303539, wall - 0.61, 0.77, drive, 0.087, 0.064, 0.37)
     owner = null
+    contact(...coords(wall - 0.42, drive), 2.65, 7.56, rot, 0.042)
+    contact(...coords(wall - 0.59, door), 2.95, 2.73, rot, 0.088)
+    contact(...coords(10.51, win), 3.12, 5.44, rot, 0.031)
     part(0x66523e, 10.54, -0.012, win, 1.8, 0.072, 4.1)
     part(0xc1b2a2, 9.64, 0.035, win, 0.1, 0.14, 4.18)
     part(0x444542, 7, 0.59, win, 0.185, 0.12, 0.47)
     part(0xe4e1ce, 6.9, 0.63, win, 0.02, 0.032, 0.34)
     part(0x52575b, 7, 0.29, win, 0.092, 0.59, 0.1)
-    for (let k = 0; k < 5; k++)
-      leaves(...plantCoords(10 + rng(), win - 1.6 + k * 0.73), 0.76 + rng() * 0.41, 1)
+    const bloom = home || decor() < 0.51
+    for (let k = 0; k < 5; k++) {
+      const flowers = bloom && k % 2 === 0
+      leaves(
+        ...plantCoords(10 + rng(), win - 1.6 + k * 0.73),
+        0.76 + rng() * 0.41 + (flowers ? 0.32 : 0),
+        flowers ? 2 : 1,
+      )
+    }
+    for (let k = 0; k < 8; k++) {
+      const [a, b] = coords(9.92 + decor() * 0.27, win - 1.76 + decor() * 3.51)
+      const r = 0.067 + decor() * 0.125
+      instance(stone, flat, k % 2 ? 0xa8937a : 0x827369, a, 0.04, b, r, r * 0.59, r * 0.79, decor() * 3)
+    }
+    if (decor() < 0.34) {
+      // Wheelie bins beside the kerb.
+      const v = drive + entry * 3.12
+      part(0x29423c, 7.31, 0.445, v, 0.62, 0.93, 0.531)
+      part(decor() < 0.44 ? 0xe6ac28 : 0x215c4a, 7.31, 0.958, v, 0.68, 0.1, 0.59)
+      part(0x19302e, 7.63, 0.866, v, 0.1, 0.079, 0.49)
+      for (const e of [-1, 1]) part(0x222222, 7.54, 0.112, v + e * 0.227, 0.21, 0.21, 0.08)
+      contact(...coords(7.31, v), 1.42, 1.44, rot)
+    }
     function plantCoords(u, v) {
       const [a, b] = coords(u, v)
       return [a, 0.01, b]
@@ -431,7 +619,7 @@ export function buildWorld(scene, botany) {
   for (let i = 0; i < 55; i++)
     tree(west - 16 + rng() * (outer - west + 36), north - 44 - rng() * 21, 6 + rng() * 7)
   for (let i = 0; i < 21; i++) tree(west - 5 + i * 12, north - 10 - rng() * 6, 5 + rng() * 5)
-  const pond = mesh(scene, new T.CircleGeometry(1, 72), paint(0x48949e, 0.17), -34, -0.018, north - 34)
+  const pond = mesh(scene, new T.CircleGeometry(1, 72), water(hills, clock), -34, -0.018, north - 34)
   pond.scale.set(71, 12, 1)
   pond.rotation.x = -PI / 2
   for (let x = -69; x < 70; x += 4) obstacle(x - 34, north - 34, 4, 24 * Math.sqrt(1 - (x / 71) ** 2), 0.1)
@@ -464,6 +652,9 @@ export function buildWorld(scene, botany) {
   for (const [x, label] of avenues) {
     for (const [z, name] of streets.slice(0, 2)) {
       const s = z === north ? 1 : -1
+      // Mark the stopping line on the left side of each approach.
+      block(0xeee9d5, x - s * 2.36, 0.008, z + s * 5.52, 4.16, 0.006, 0.235)
+      for (const side of [-1, 1]) block(0xd5d1c0, x + side * 0.051, 0.008, z + s * 10.25, 0.071, 0.006, 9.61)
       sign(x - 5.4, z + s * 5.5, label, PI / 2)
       sign(x + 5.4, z + s * 5.5, name, 0)
     }
@@ -472,6 +663,14 @@ export function buildWorld(scene, botany) {
       block(0x555b60, x + 4.91, 6.18, z, 1.18, 0.088, 0.09)
       block(0xe2d8b3, x + 4.35, 6.12, z, 0.61, 0.13, 0.22)
     }
+  }
+  // Set the path among limestone boulders and native plantings.
+  for (let i = 0; i < 95; i++) {
+    const t = PI * decor(),
+      x = -34 + cos(t) * 71,
+      z = north - 34 + sin(t) * 12
+    const r = 0.12 + decor() * 0.49
+    instance(stone, flat, i % 2 ? 0xb6a586 : 0x938574, x, 0.02, z, r * 1.53, r * 0.74, r, PI * decor())
   }
   // Reeds around the waterline, and timber seats along the shared path.
   for (let i = 0; i < 76; i++) {
@@ -501,7 +700,7 @@ export function buildWorld(scene, botany) {
     // rescanning every instance after a single collision.
     o.computeBoundingSphere()
     o.boundingSphere.radius += 14
-    o.castShadow = o.receiveShadow = true
+    o.castShadow = o.receiveShadow = mat !== soft
     scene.add(o)
   }
   const shape = new T.Shape()
@@ -524,5 +723,5 @@ export function buildWorld(scene, botany) {
     metalness: 0.3,
   })
   const stars = targets.map(([x, z]) => mesh(scene, star, starMat, x, 1.24, z))
-  return { stars, obstacles, blocks, damage }
+  return { stars, obstacles, blocks, damage, wildlife: swans(scene, north - 34) }
 }

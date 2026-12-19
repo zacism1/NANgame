@@ -189,8 +189,8 @@ $('#retry').onclick = () => location.reload()
 // starts until the player accepts the opening screen.
 async function prepare() {
   let done = 0
-  const tick = () => ($('progress').value = ++done / 7)
-  const files = ['smile', 'gt', 'sky', 'botany', 'silk'].map(async (n) => {
+  const tick = () => ($('progress').value = ++done / 9)
+  const files = ['smile', 'gt', 'sky', 'botany', 'silk', 'hills', 'fronts'].map(async (n) => {
     const image = new Image()
     image.src = './assets/' + n + '.webp'
     await image.decode()
