@@ -81,7 +81,7 @@ const { buildWorld } = await import('../src/world.js')
 const texture = new T.Texture(),
   scene = new T.Scene()
 const auto = mustang(texture, texture),
-  person = character(texture)
+  person = character(texture, texture, texture)
 assert.equal(auto.left.children.length, 3)
 assert.equal(auto.door.children.length, 3)
 auto.update(1, 0.5, true, 0.02)
@@ -117,3 +117,17 @@ assert.equal(roadTest.side, -1)
 advance(1.5)
 assert.equal(roadTest.mode, 'car')
 console.log('Passed geometry, both doors, reversing onto the road and coasting to a stop')
+
+for (const [speed, sit] of [
+  [0, 0],
+  [3, 0],
+  [6, 0],
+  [0, 0.5],
+  [0, 1],
+]) {
+  person.pose(1.2, 0.073, speed, sit)
+  person.root.traverse((o) => {
+    if (o.isMesh) assert.ok(o.geometry.attributes.position.array.every(Number.isFinite))
+  })
+}
+console.log('Passed standing, walking, running and seated dress geometry')

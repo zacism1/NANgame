@@ -315,7 +315,7 @@ function strands() {
 // part, then sweep over the temples into individual locks at the shoulders.
 function hairMesh(n) {
   const look = looks[n],
-    up = n === 4
+    up = n === 4 || n === 3
   const pos = [],
     uv = [],
     index = []
@@ -411,6 +411,20 @@ export function nanHead(n, loadTex) {
     bun.position.set(0.012, 0.512, -0.19)
     bun.scale.set(0.24, 0.264, 0.259)
     head.add(bun)
+  }
+  if (n === 3) {
+    // Gather the strands into a low chignon at the nape.
+    const knot = new T.Mesh(new T.SphereGeometry(1, 32, 22), strands())
+    knot.position.set(0, -0.069, -0.428)
+    knot.scale.set(0.276, 0.258, 0.217)
+    knot.rotation.z = 0.62
+    head.add(knot)
+    for (let i = 0; i < 3; i++) {
+      const roll = new T.Mesh(new T.TorusGeometry(0.202 + i * 0.017, 0.042, 9, 44), strands())
+      roll.position.set(0, -0.06, -0.536 + i * 0.042)
+      roll.rotation.set(0.28, -0.12, 0.51 * i)
+      head.add(roll)
+    }
   }
   return head
 }

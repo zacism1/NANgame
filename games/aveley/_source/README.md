@@ -6,4 +6,4 @@ Use WASD or the arrow keys and drag to orbit. Shift runs, E enters or leaves the
 
 Run npm ci, npm test, then npm run dev. For Pages run npm run build and copy the contents of dist into the parent directory, removing obsolete hashed assets. Deploy from a clean environment using the default layout.
 
-The Nan head geometry and smile portrait are adapted from Embervale and Escape from Nan's Jail. The foliage atlas comes from Embervale. The cover, reflection panorama and orthographic vehicle textures are generated game art. The car body, wheels, glass, scenery, movement and sounds are generated in code. Third-party licenses are in public/THIRD-PARTY-NOTICES.txt.
+The Nan head geometry and smile portrait are adapted from Embervale and Escape from Nan's Jail. The foliage atlas comes from Embervale. The cover, reflection panorama and orthographic vehicle textures and silk brocade are generated game art. The car body, wheels, glass, scenery, movement and sounds are generated in code. Third-party licenses are in public/THIRD-PARTY-NOTICES.txt.

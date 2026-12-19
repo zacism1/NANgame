@@ -11,12 +11,12 @@ export async function game(canvas, progress, notify, mobile) {
   renderer.shadowMap.type = T.PCFShadowMap
   const loader = new T.TextureLoader()
   let count = 0
-  const [face, carMap, sky, botany] = await Promise.all(
-    ['smile', 'gt', 'sky', 'botany'].map(async (n) => {
+  const [face, carMap, sky, botany, silk] = await Promise.all(
+    ['smile', 'gt', 'sky', 'botany', 'silk'].map(async (n) => {
       const t = await loader.loadAsync('./assets/' + n + '.webp')
       t.colorSpace = T.SRGBColorSpace
       t.anisotropy = 4
-      progress(++count / 5)
+      progress(++count / 6)
       return t
     }),
   )
@@ -57,7 +57,7 @@ export async function game(canvas, progress, notify, mobile) {
   scene.add(sun, sun.target, new T.HemisphereLight(0xe4eeff, 0xffebce, 1.72))
   const { stars, obstacles, blocks } = buildWorld(scene, botany)
   const auto = mustang(carMap, sky),
-    person = character(face)
+    person = character(face, silk, sky)
   scene.add(auto.root, person.root)
   const state = simulation(obstacles, notify)
   let vw = 0,
@@ -111,12 +111,12 @@ export async function game(canvas, progress, notify, mobile) {
     if (intro) {
       const zoom = ease(time / 2.1),
         pan = ease((time - 2.25) / 3.1)
-      const close = lerp(1.44, 0.565, zoom) + narrow * 0.48
+      const close = lerp(1.96, 0.718, zoom) + narrow * 0.48
       const pull = ease((pan - 0.32) / 0.68)
       camera.fov = lerp(42 + narrow * 18, camera.fov, pan)
       follow(
         nan.x,
-        lerp(lerp(1.355, 1.523, zoom), 1.06, pan),
+        lerp(lerp(1.236, 1.48, zoom), 1.06, pan),
         nan.z,
         nan.yaw + PI * (1 + pan),
         lerp(close, 4.47 + narrow * 2.55, pull),
