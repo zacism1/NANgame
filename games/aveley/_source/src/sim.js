@@ -12,11 +12,11 @@ export function simulation(obstacles, notify) {
   const state = { nan, car, collected, reset, update, action, near, look, skip, mode: 'intro' }
   function reset(intro = false) {
     Object.assign(car, { x: home[0], z: home[1], yaw: -PI / 2, speed: 0, steer: 0, travel: 0, brake: false })
-    Object.assign(nan, offset(car, 1.73, -0.65), { yaw: -1.28, speed: 0, sit: 0 })
+    Object.assign(nan, offset(car, 1.73, -0.65), { yaw: -2.2, speed: 0, sit: 0 })
     Object.assign(state, {
       mode: intro ? 'intro' : 'foot',
       time: 0,
-      camYaw: -1.28,
+      camYaw: -2.2,
       pitch: 0.205,
       orbit: 0,
       door: 0,
@@ -89,15 +89,15 @@ export function simulation(obstacles, notify) {
     nan.sit = sit
     nan.speed = 0
     nan.yaw = car.yaw - side * (1 - sit) * 1.32
-    state.camYaw += angle(state.camYaw, car.yaw + side * 0.75) * (1 - Math.exp(-dt * 4))
+    state.camYaw += angle(state.camYaw, car.yaw - side * 0.62) * (1 - Math.exp(-dt * 4))
     state.pitch = lerp(state.pitch, 0.205, dt * 3)
     if (state.progress === 1) {
       state.mode = entering ? 'car' : 'foot'
       if (entering) {
-        state.orbit = 1.3
-        notify('reverse')
+        state.orbit = 0.35
+        if (hypot(car.x - home[0], car.z - home[1]) < 1.7) notify('reverse')
       } else {
-        state.camYaw = car.yaw + side * 0.47
+        state.camYaw = car.yaw - side * 0.58
         nan.yaw = state.camYaw
       }
     }
@@ -126,11 +126,11 @@ export function simulation(obstacles, notify) {
     if (allowed(nan.x, nz)) nan.z = nz
   }
   function drive(dt, { x, y, brake }) {
-    car.steer = approach(car.steer, x * 0.59, dt * 2.95)
+    car.steer = approach(car.steer, x * (car.speed < 0 ? 0.68 : 0.59), dt * 3.4)
     const v = car.speed
     car.brake = brake || v * y < -0.01
-    if (brake || !y) car.speed = approach(v, 0, dt * (brake ? 16 : 1.46 + 0.067 * abs(v)))
-    else car.speed = clamp(v + y * dt * (car.brake ? 14 : y > 0 ? 8.7 - v * 0.205 : 5.5), -8.3, 31)
+    if (brake || !y) car.speed = approach(v, 0, dt * (brake ? 16 : v < 0 ? 12 : 3.45 + 0.076 * abs(v)))
+    else car.speed = clamp(v + y * dt * (car.brake ? 14 : y > 0 ? 8.7 - v * 0.205 : 5.5), -6.35, 31)
     if (
       !roads.some(
         ([a, b, c, d]) => car.x > a - 5.3 && car.x < c + 5.3 && car.z > b - 5.3 && car.z < d + 5.3,
@@ -156,7 +156,7 @@ export function simulation(obstacles, notify) {
       if (abs(v) > 4) notify('bump')
       car.speed = 0
     }
-    if (state.orbit <= 0) {
+    if (state.orbit <= 0 && (abs(v) > 0.18 || state.orbit > -0.15)) {
       state.camYaw += angle(state.camYaw, car.yaw) * (1 - Math.exp(-dt * (abs(v) > 0.2 ? 5.4 : 2.7)))
       state.pitch += dt * 3 * (0.23 - state.pitch)
     }

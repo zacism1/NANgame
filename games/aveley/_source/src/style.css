@@ -71,7 +71,7 @@ button:active,
   height: 100%;
 }
 #menu {
-  background: #121314 url('/assets/cover.webp') center / 100% 100% no-repeat;
+  background: #121314 url('/assets/cover.webp') 60% 56% / cover no-repeat;
 }
 .home,
 #toolbar {
@@ -108,9 +108,9 @@ h1 {
     400 min(9.7vw, 18vh)/0.97 Anton,
     sans-serif;
   letter-spacing: -0.025em;
-  transform: skewX(-13deg) scaleX(0.97);
+  transform: skewX(-13deg) scaleX(1.15);
   transform-origin: 0 100%;
-  margin: 0 0 min(4.1vw, 7.4vh) 0.02em;
+  margin: 0 0 min(4.1vw, 7.4vh) -0.13em;
   text-shadow: 0 0.02em 0.08em #0004;
 }
 h1 span {
@@ -432,12 +432,12 @@ kbd {
 }
 @media (max-aspect-ratio: 1/1) {
   #menu {
-    background-size: auto 79%;
-    background-position: 87% 50%;
+    background-size: auto 73%;
+    background-position: 79% 50%;
     background-color: #151716;
   }
   #menu:before {
-    background: linear-gradient(#0c1115 9%, transparent 36%, transparent 65%, #101316 87%);
+    background: linear-gradient(#0c1115 14%, transparent 36%, transparent 65%, #101316 86%);
   }
   .title {
     inset: 12% 0 auto;
@@ -457,6 +457,7 @@ kbd {
     right: 0;
     bottom: max(9%, var(--bt));
     gap: 5vw;
+    justify-content: center;
     margin: 0;
   }
   .primary {

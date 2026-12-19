@@ -62,3 +62,58 @@ assert.ok(state.nan.z > bounds[1])
 console.log(
   'Passed intro, entry, steering, garage collision, exit safety, walking, collection, boundaries and reset',
 )
+
+// Run a driveway manoeuvre against the same generated collision geometry
+// as the web game. Stub only canvas drawing, which needs a browser.
+const noop = () => {}
+const ctx = new Proxy(
+  {
+    getImageData: () => ({ data: [] }),
+    createRadialGradient: () => ({ addColorStop: noop }),
+  },
+  { get: (o, n) => o[n] || noop },
+)
+globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
+const T = await import('three')
+const { mustang } = await import('../src/mustang.js')
+const { character } = await import('../src/nan.js')
+const { buildWorld } = await import('../src/world.js')
+const texture = new T.Texture(),
+  scene = new T.Scene()
+const auto = mustang(texture, texture),
+  person = character(texture)
+assert.equal(auto.left.children.length, 3)
+assert.equal(auto.door.children.length, 3)
+auto.update(1, 0.5, true, 0.02)
+person.pose(0, 0, 0, 0)
+const world = buildWorld(scene, texture)
+scene.add(auto.root, person.root)
+scene.traverse((o) => {
+  if (o.isMesh) {
+    for (const name of ['position', 'normal', 'uv']) {
+      const attr = o.geometry.attributes[name]
+      if (attr) assert.ok(attr.array.every(Number.isFinite), name)
+    }
+  }
+})
+const roadTest = simulation(world.obstacles, noop)
+roadTest.skip()
+roadTest.action()
+function advance(t, x = 0, y = 0) {
+  for (let i = 0; i < t * 90; i++) roadTest.update(1 / 90, { x, y })
+}
+advance(1.5)
+assert.equal(roadTest.mode, 'car')
+advance(1.75, 0, -1)
+advance(1)
+assert.ok(Math.abs(roadTest.car.x) < 2)
+assert.equal(roadTest.car.speed, 0)
+roadTest.action()
+advance(1.5)
+assert.equal(roadTest.mode, 'foot')
+Object.assign(roadTest.nan, offset(roadTest.car, -1.75, 0))
+roadTest.action()
+assert.equal(roadTest.side, -1)
+advance(1.5)
+assert.equal(roadTest.mode, 'car')
+console.log('Passed geometry, both doors, reversing onto the road and coasting to a stop')

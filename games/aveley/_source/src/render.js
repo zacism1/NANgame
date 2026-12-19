@@ -23,7 +23,29 @@ export async function game(canvas, progress, notify, mobile) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.038, 270)
   sky.mapping = T.EquirectangularReflectionMapping
-  scene.background = sky
+  // Keep the full photographic panorama on the paint. Draw the sky
+  // separately so a close tree in the reflection never towers over the suburb.
+  const dome = new T.Mesh(
+    new T.SphereGeometry(245, 48, 28),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      vertexShader: `varying vec3 dir;
+    void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec3 dir;
+    void main(){
+     vec3 v=normalize(dir);
+     float h=pow(max(0.,v.y),.56);
+     float glow=max(0.,dot(v,normalize(vec3(.82,.17,-.54))));
+     vec3 sky=mix(vec3(.84,.89,.96),vec3(.046,.26,.78),smoothstep(.0,.91,h));
+     sky+=vec3(.36,.15,.015)*pow(glow,8.)+vec3(1.,.82,.45)*pow(glow,90.);
+     gl_FragColor=vec4(sky,1.);
+     #include <colorspace_fragment>
+    }`,
+    }),
+  )
+  dome.renderOrder = -10
+  scene.add(dome)
   scene.fog = new T.FogExp2(0xe1e6ed, 0.006)
   const sun = new T.DirectionalLight(0xffe4bd, 2.06)
   sun.castShadow = true
@@ -52,7 +74,8 @@ export async function game(canvas, progress, notify, mobile) {
   }
   const camTarget = new T.Vector3(),
     eye = new T.Vector3()
-  function follow(x, y, z, yaw, distance, pitch, shift) {
+  function follow(x, y, z, yaw, distance, pitch, shift, driving = false) {
+    const normalDistance = distance
     camTarget.set(x + cos(yaw) * shift, y, z + sin(yaw) * shift)
     const dx = -sin(yaw) * cos(pitch),
       dz = cos(yaw) * cos(pitch),
@@ -68,7 +91,9 @@ export async function game(canvas, progress, notify, mobile) {
       if (near > 0 && near < far && near < distance && y + dy * near < h + 0.14)
         distance = max(0.53, near - 0.1)
     }
-    eye.set(camTarget.x + dx * distance, max(0.22, y + dy * distance), camTarget.z + dz * distance)
+    // Raise the chase camera behind a parked car instead of moving it inside.
+    const lift = driving ? Math.sqrt(max(0, normalDistance ** 2 - distance ** 2)) * 0.92 : 0
+    eye.set(camTarget.x + dx * distance, max(0.22, y + dy * distance + lift), camTarget.z + dz * distance)
     camera.position.copy(eye)
     camera.lookAt(camTarget)
   }
@@ -94,15 +119,16 @@ export async function game(canvas, progress, notify, mobile) {
         lerp(lerp(1.355, 1.523, zoom), 1.06, pan),
         nan.z,
         nan.yaw + PI * (1 + pan),
-        lerp(close, 3.55 + narrow * 2.2, pull),
+        lerp(close, 4.47 + narrow * 2.55, pull),
         lerp(0.052, 0.205, pan),
-        -0.47 * pull,
+        -0.68 * pull,
       )
     } else {
-      const dist = lerp(3.55 + narrow * 2.2, 6.26 + abs(car.speed) * 0.045 + narrow * 3.6, mix)
-      follow(x, lerp(1.06, 0.978, mix), z, camYaw, dist, pitch, -0.47 * (1 - mix))
+      const dist = lerp(4.47 + narrow * 2.55, 6.26 + abs(car.speed) * 0.045 + narrow * 3.6, mix)
+      follow(x, lerp(1.06, 0.978, mix), z, camYaw, dist, pitch, -0.68 * (1 - mix), mix > 0.49)
     }
     camera.updateProjectionMatrix()
+    dome.position.copy(camera.position)
     sun.target.position.set(x, 0, z)
     sun.position.set(x + 26, 32, z - 18)
     auto.root.position.set(car.x, 0.038, car.z)
@@ -115,6 +141,7 @@ export async function game(canvas, progress, notify, mobile) {
     )
     lastDist = car.travel
     auto.door.rotation.y = state.door * (state.side === 1 ? 0.99 : 0)
+    auto.left.rotation.y = state.door * (state.side === -1 ? -0.99 : 0)
     person.root.visible = nan.sit < 0.94
     person.root.position.set(nan.x, 0.031, nan.z)
     person.root.rotation.y = PI - nan.yaw

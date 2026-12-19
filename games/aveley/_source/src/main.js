@@ -132,10 +132,14 @@ let active = false,
 const keys = new Set(),
   pad = { x: 0, y: 0 },
   touches = new Map()
-let dragging, joy
+let dragging, joy, frame
 function notice(key) {
   if (key === 'reverse' && mobile) key = 'touchReverse'
-  $('#message').textContent = key === 'bump' ? '' : t(key)
+  if (key === 'bump') {
+    audio.chime('bump')
+    return
+  }
+  $('#message').textContent = t(key)
   clearTimeout(timeout)
   timeout = setTimeout(() => ($('#message').textContent = ''), key === 'won' ? 5500 : 2550)
   if (['star', 'won', 'bump'].includes(key)) audio.chime(key)
@@ -150,6 +154,7 @@ function clear() {
 }
 function pause(value) {
   if (load && !active) return
+  cancelAnimationFrame(frame)
   clear()
   paused = value
   prev = 0
@@ -161,7 +166,7 @@ function pause(value) {
     $('#resume').textContent = t(active ? 'resume' : 'back')
     show('#reset', active)
     $('#resume').focus({ preventScroll: true })
-  } else if (active) requestAnimationFrame(loop)
+  } else if (active) frame = requestAnimationFrame(loop)
 }
 $('#resume').onclick = () => pause(false)
 $('#reset').onclick = () => {
@@ -192,7 +197,7 @@ $('#play').onclick = async () => {
     show('#pause', true)
     active = true
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) s.skip()
-    requestAnimationFrame(loop)
+    frame = requestAnimationFrame(loop)
   } catch (e) {
     console.error(e)
     $('#status').textContent = t('error')
@@ -296,7 +301,7 @@ function loop(now) {
   show('#hud', !intro)
   if (!intro) {
     $('#hud').classList.toggle('driving', driving)
-    show('#action', driving || (foot && s.near()))
+    show('#action', (driving && abs(s.car.speed) < 1.2) || (foot && s.near()))
     $('#action b').textContent = t(driving ? 'exit' : 'enter')
     show('#pedals', driving)
     show('#speed', driving)
@@ -306,5 +311,5 @@ function loop(now) {
     $('#score strong').textContent = s.collected.size + ' / ' + targets.length
     radar(s)
   }
-  requestAnimationFrame(loop)
+  frame = requestAnimationFrame(loop)
 }

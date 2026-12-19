@@ -275,9 +275,9 @@ export function buildWorld(scene, botany) {
       part(0xf7f2ca, garage - 0.26, 2.32, drive, 0.09, 0.036, 1.04)
       const [a, b] = coords(8.99, drive)
       ground(pavers, a, b, 8.6, 5.94, 0.034, 3.2, rot)
-      part(0x474d52, 8.3, 0.91, drive + 3.3, 9.5, 1.82, 0.096)
-      for (let i = 0; i < 55; i++) part(0x535a60, 3.66 + i * 0.17, 0.91, drive + 3.229, 0.074, 1.8, 0.053)
-      rect(8.3, drive + 3.3, 9.5, 0.1, 1.83)
+      part(0x474d52, 10.1, 0.91, drive + 3.3, 5.9, 1.82, 0.096)
+      for (let i = 0; i < 34; i++) part(0x535a60, 7.24 + i * 0.17, 0.91, drive + 3.229, 0.074, 1.8, 0.053)
+      rect(10.1, drive + 3.3, 5.9, 0.1, 1.83)
     } else {
       part(shade, wall - 0.5, 1.188, drive, 0.1, 2.38, 5.48)
       for (let k = 1; k <= 4; k++) part(0x676b6b, wall - 0.56, k * 0.47, drive, 0.016, 0.018, 5.46)
@@ -287,7 +287,33 @@ export function buildWorld(scene, botany) {
       win = drive + entry * 6.62
     part(0x514b42, wall - 0.04, 1.12, door, 0.16, 2.28, 1.18)
     part(0xb2c2c2, wall - 0.18, 1.1, door + 0.4, 0.055, 0.42, 0.05)
-    part(0x5c6b75, wall - 0.06, 1.42, win, 0.14, 1.89, 3.46)
+    part(0x5a7386, wall - 0.06, 1.42, win, 0.14, 1.89, 3.46)
+    part(0x354a57, wall - 0.14, 0.81, win, 0.025, 0.69, 3.44)
+    part(0x829199, wall - 0.14, 2.1, win, 0.025, 0.49, 3.44)
+    part(0xece5d8, wall - 0.19, 0.43, win, 0.24, 0.108, 3.62)
+    if (home || walls === 0xeee8da) {
+      // Sloped photovoltaic panels
+      const side = drive > 0 ? 1 : -1
+
+      for (let row = -1; row <= 1; row++)
+        for (let col = 0; col < 5; col++) {
+          const [x, z] = coords(wall + 4.55 + col * 1.15, side * (4.6 + row * 0.85))
+          instance(
+            baseCube,
+            flat,
+            0x293951,
+            x,
+            3.715 - row * 0.236,
+            z,
+            1.112,
+            0.075,
+            0.846,
+            rot,
+            0,
+            side * 0.267,
+          )
+        }
+    }
     for (const dz of [-1.7, -0.56, 0.56, 1.7]) part(0xeae5da, wall - 0.15, 1.42, win + dz, 0.084, 1.92, 0.055)
     for (const h of [0.48, 1.87, 2.36]) part(0xcacbc8, wall - 0.16, h, win, 0.09, 0.068, 3.51)
     part(0x444542, 7, 0.59, win, 0.185, 0.12, 0.47)

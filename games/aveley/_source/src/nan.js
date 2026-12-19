@@ -23,12 +23,12 @@ export function character(face) {
     torso,
     nanHead(3, () => face),
     0,
-    0.683,
+    0.661,
     0.008,
   )
   head.scale.setScalar(0.255)
-  oval(torso, skin, 0, 0.521, 0, 0.071, 0.122, 0.074)
-  oval(torso, denim, 0, 0.009, -0.014, 0.177, 0.132, 0.125)
+  oval(torso, skin, 0, 0.521, 0, 0.062, 0.112, 0.068)
+  oval(torso, denim, 0, 0.009, -0.014, 0.168, 0.132, 0.125)
   shape(torso, jacket, [
     [-0.005, 0.169, 0.115, 0],
     [0.084, 0.16, 0.118, 0],
@@ -135,7 +135,7 @@ export function character(face) {
       torso.rotation.x = run * 0.18 + sit * 0.21
       head.rotation.z = 0.028 * sin(time * 1.61)
       head.rotation.y = 0.087 * sin(time * 1.21) - torso.rotation.y
-      head.position.y = 0.683 + sin(time * 2.4) * 0.003
+      head.position.y = 0.661 + sin(time * 2.4) * 0.003
       shadow.visible = sit < 0.2
       for (const { s, arm, elbow, hip, knee, foot } of limbs) {
         const step = s * cos(phase) * moving,
