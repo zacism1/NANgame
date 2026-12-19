@@ -340,8 +340,17 @@ export function mustang(tex, env) {
         return [p[0], p[1], p[2] + 0.008]
       })
     }
-    const tail = mesh(body, new T.TorusGeometry(0.061, 0.008, 10, 30), silver, s * 0.647, 0.226, 2.42)
-    mesh(body, new T.CircleGeometry(0.058, 32), black, s * 0.647, 0.226, tail.position.z)
+    const pipe = mesh(
+      body,
+      new T.CylinderGeometry(0.065, 0.066, 0.29, 32, 1, true),
+      silver,
+      s * 0.647,
+      0.241,
+      2.257,
+    )
+    pipe.rotation.x = PI / 2
+    const tail = mesh(body, new T.TorusGeometry(0.061, 0.007, 10, 30), silver, s * 0.647, 0.241, 2.403)
+    mesh(body, new T.CircleGeometry(0.058, 32), black, s * 0.647, 0.241, tail.position.z - 0.001)
     box(body, black, s * 0.411, 0.817, 0.35, 0.47, 0.64, 0.19, 0.085)
     box(body, black, s * 0.411, 1.105, 0.368, 0.24, 0.19, 0.126, 0.055)
   }

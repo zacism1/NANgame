@@ -10,7 +10,7 @@ export function character(face, silk, env) {
   const root = new T.Group(),
     frame = group(root),
     torso = group(frame, 0, 0.87, 0)
-  const skin = paint(0xc6866b, 0.81),
+  const skin = paint(0xc78669, 0.68),
     gold = paint(0xffc75e, 0.24, 0.6),
     ruby = paint(0xb40b24, 0.18, 0.23),
     pearl = paint(0xfff5d8, 0.32, 0.17)
@@ -103,7 +103,7 @@ export function character(face, silk, env) {
     })
   }
   // Curved neckline, clavicle slope and a single continuous neck.
-  profile(torso, skin, [
+  const neckline = profile(torso, skin, [
     [0.282, 0.144, 0.095, 0.008],
     [0.37, 0.154, 0.088, 0.009],
     [0.406, 0.17, 0.083, 0.006],
@@ -113,9 +113,24 @@ export function character(face, silk, env) {
     [0.483, 0.091, 0.061, 0],
     [0.501, 0.065, 0.054, 0.002],
     [0.525, 0.054, 0.05, 0.006],
-    [0.575, 0.052, 0.055, 0.013],
+    [0.575, 0.053, 0.057, 0.011],
     [0.629, 0.062, 0.066, 0.016],
   ])
+  // Soft occlusion beneath the jaw and along the collarbone, in local
+  // coordinates so the shadow stays with the neck as Nan turns.
+  const shades = [],
+    neck = neckline.geometry.attributes.position
+  for (let i = 0; i < neck.count; i++) {
+    const x = neck.getX(i),
+      y = neck.getY(i),
+      z = neck.getZ(i)
+    const collar = 0.095 * Math.exp(-(((y - 0.456 - abs(x) * 0.09) / 0.009) ** 2)) * ease(z / 0.055)
+    const value = 1 - 0.43 * ease((y - 0.49) / 0.086) - collar
+    shades.push(value, value * 0.995, value)
+  }
+  neckline.geometry.setAttribute('color', new T.Float32BufferAttribute(shades, 3))
+  neckline.material = skin.clone()
+  neckline.material.vertexColors = true
   const body = [
     [0.063, 0.145, 0.11, 0],
     [0.128, 0.139, 0.094, 0.001],
@@ -129,16 +144,16 @@ export function character(face, silk, env) {
   ]
   // Silk bodice. The lower edge meets the fitted waist above the front pleat.
   surface(torso, cloth, 60, 26, (u, v) => {
-    const a = u * 2 * PI,
+    const a = (u - 0.5) * 2 * PI,
       [y, w, d, z] = sample(body, 0.064 + v * (0.306 + 0.016 * cos(a)))
     return [w * sin(a), y, z + d * cos(a), 0.005 + u * 0.49, 0.44 + v * 0.45]
   })
-  const belt = profile(
+  profile(
     torso,
     gold,
     [
-      [0.108, 0.15, 0.108, 0.002],
-      [0.118, 0.155, 0.111, 0.002],
+      [0.108, 0.153, 0.119, 0.002],
+      [0.118, 0.157, 0.121, 0.002],
       [0.144, 0.153, 0.106, 0.004],
       [0.152, 0.147, 0.101, 0.004],
     ],
@@ -146,9 +161,9 @@ export function character(face, silk, env) {
   )
   for (let i = 0; i < 38; i++) {
     const a = (2 * i * PI) / 38
-    bead(ornaments, gold, sin(a) * 0.154, 0.131, cos(a) * 0.111 + 0.003, 0.01, 0.016, 0.009)
+    bead(ornaments, gold, sin(a) * 0.154, 0.131, cos(a) * 0.118 + 0.003, 0.01, 0.016, 0.009)
   }
-  clasp(ornaments, 0, 0.13, 0.121, 0.03)
+  clasp(ornaments, 0, 0.13, 0.133, 0.03)
   const chain = [
     [-0.061, 0.515, 0.005],
     [-0.071, 0.49, 0.052],
@@ -194,7 +209,7 @@ export function character(face, silk, env) {
     }
     return [x, y, z, 0.502 + u * 0.496, 0.002 + v * 0.996]
   })
-  clasp(ornaments, 0.109, 0.427, 0.116, 0.021)
+  clasp(ornaments, 0.109, 0.427, 0.118, 0.021)
   bundle(ornaments)
 
   // A front-pleated pha nung. Use a moving cross-section for each height of
@@ -219,7 +234,7 @@ export function character(face, silk, env) {
         z = cz + cos(a) * d * r
       if (pleat) {
         x = (u - 0.5) * (0.152 - 0.034 * v)
-        z = cz + d * Math.sqrt(1 - (x / w) ** 2) + 0.021 + 0.009 * cos(8 * PI * u)
+        z = cz + d * Math.sqrt(1 - (x / w) ** 2) + (0.015 + 0.008 * cos(8 * PI * u)) * ease((1 - v) * 9)
       }
       const h = lerp(0.109, 1.006, v)
       folds.push({ x, y: h, z, v, side: x / w, forward: (z - cz) / d })
@@ -354,7 +369,7 @@ export function character(face, silk, env) {
         const wave = ease((0.3 - rest[i * 3 + 1]) / 0.76)
         sp.setXYZ(
           i,
-          rest[i * 3] + wave * (0.014 * sin(2.2 * time) + 0.049 * drift),
+          rest[i * 3] + wave * (0.01 * sin(2.2 * time) + 0.049 * drift),
           rest[i * 3 + 1],
           rest[i * 3 + 2] - wave * (0.012 * sin(2 * time) + run * 0.24),
         )

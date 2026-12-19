@@ -54,7 +54,11 @@ export async function game(canvas, progress, notify, mobile) {
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias = 0.026
   sun.shadow.bias = -0.0003
-  scene.add(sun, sun.target, new T.HemisphereLight(0xe4eeff, 0xffebce, 1.72))
+  // Warm reflected light from the driveway models the face and silk even
+  // with the sun behind Nan. A cooler sky keeps the paint reflections blue.
+  const fill = new T.DirectionalLight(0xfff1e0, 1.02)
+  fill.position.set(-0.39, 0.41, 0.92)
+  scene.add(sun, sun.target, fill, new T.HemisphereLight(0xdceaff, 0xffe7d3, 1.4))
   const { stars, obstacles, blocks } = buildWorld(scene, botany)
   const auto = mustang(carMap, sky),
     person = character(face, silk, sky)
