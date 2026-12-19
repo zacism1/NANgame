@@ -277,3 +277,22 @@
   .hub-hero{margin-bottom:24px}
   .game-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+.game-card.aveley {
+  grid-column: 1/-1;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(22px,4vw,46px);
+  min-height: clamp(240px,37vw,390px);
+  border-color: #d7b542;
+  background: linear-gradient(90deg,#100e08d9,transparent 63%),url("../games/aveley/assets/cover.webp") 58% 57%/cover;
+}
+.aveley .game-card-title {font:italic 900 clamp(28px,4.4vw,51px)/1 Arial,sans-serif;text-transform:uppercase;letter-spacing:-.04em;color:#ffdb12}
+.aveley .game-card-desc {color:#fff9ea;flex:0 0 auto;font-size:16px;max-width:335px;width:44%;text-shadow:0 1px 5px black}
+.aveley .game-card-footer {gap:20px}
+.aveley .game-card-cta {color:#ffde26}
+.aveley .game-badge {color:#171505;background:#ffdb12;border-color:#ffdb12}
+@media(max-width:600px) {
+  .game-card.aveley {min-height:280px;background-position:68% center;background-image:linear-gradient(90deg,#100e08ed, #100e0878 53%,transparent),url("../games/aveley/assets/cover.webp")}
+  .aveley .game-card-desc {font-size:14px;width:65%}
+}

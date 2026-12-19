@@ -1,5 +1,13 @@
 const GAMES = [
   {
+    id: "aveley",
+    title: "Aveley Drive",
+    description: "Walk through Aveley as Nan or take her blue Mustang GT for a spin. Find six gold stars along the way.",
+    thai: "เดินเที่ยวเอเวอลีย์กับแนน หรือขับมัสแตง GT สีน้ำเงินออกไปตามหาดาวสีทองทั้ง 6 ดวง",
+    path: "games/aveley/",
+    status: "playable",
+  },
+  {
     id: "vale",
     thai: "สำรวจป่ากับแซค สะสมของวิเศษหกชิ้น ไขปริศนาในห้องสมบัติ 30 แห่ง แล้วท้าแนนเล่นหมากรุกสากลชิงทอง",
     title: "Embervale",
@@ -68,7 +76,7 @@ function renderArcade(lang) {
     tag.className = `game-card ${game.id} ${playable ? "playable" : "coming-soon"}`;
     if (playable) {
       tag.href = game.path;
-      if (game.id === "vale" || (game.id === "platformer" && thai)) tag.href += "?lang=" + lang;
+      if (game.id === "aveley" || game.id === "vale" || (game.id === "platformer" && thai)) tag.href += "?lang=" + lang;
     }
 
     tag.innerHTML = `

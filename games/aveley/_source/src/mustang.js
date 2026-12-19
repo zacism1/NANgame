@@ -1,0 +1,343 @@
+import * as T from 'three'
+import { paint, group, box, mesh, oval, surface, shade } from './mesh.js'
+import { PI, abs, cos, sin, max, min, lerp, sample, clamp } from './math.js'
+
+// Metres in model space, -Z towards the grille. Sections follow the three
+// orthographic views in gt.webp. X in the side photograph runs tail to nose.
+const Z = (x) => (770 - x) * 0.00332,
+  Y = (y) => (470 - y) * 0.00312
+const project = (x, y, z, u, v) => [x, y, z, u / 1536, 1 - v / 1024]
+const flank = [
+  [47, 0.78, 160],
+  [88, 0.858, 146],
+  [141, 0.9, 146],
+  [235, 0.939, 145],
+  [352, 0.958, 144],
+  [435, 0.95, 145],
+  [515, 0.931, 148],
+  [606, 0.917, 150],
+  [730, 0.909, 151],
+  [920, 0.915, 153],
+  [1068, 0.933, 155],
+  [1150, 0.945, 156],
+  [1250, 0.95, 160],
+  [1325, 0.932, 165],
+  [1400, 0.891, 181],
+  [1476, 0.818, 211],
+]
+const upper = [
+  [122, 145, 0.66],
+  [168, 140, 0.673],
+  [240, 118, 0.673],
+  [334, 90, 0.674],
+  [407, 70, 0.673],
+  [483, 50, 0.67],
+  [560, 35, 0.659],
+  [625, 25, 0.643],
+  [687, 20, 0.636],
+  [742, 21, 0.636],
+  [792, 28, 0.646],
+  [830, 40, 0.662],
+  [880, 64, 0.67],
+  [955, 104, 0.688],
+  [1035, 153, 0.725],
+  [1110, 151, 0.74],
+  [1240, 157, 0.74],
+  [1325, 163, 0.727],
+  [1400, 181, 0.707],
+  [1476, 211, 0.67],
+]
+export function mustang(tex, env) {
+  const root = new T.Group(),
+    body = group(root)
+  const coated = (color, map, metalness, reflection) =>
+    new T.MeshPhysicalMaterial({
+      color,
+      map,
+      metalness,
+      roughness: 0.26,
+      envMap: env,
+      envMapIntensity: reflection,
+      clearcoat: 0.88,
+      clearcoatRoughness: 0.13,
+      side: T.DoubleSide,
+    })
+  const photo = coated(0xffffff, tex, 0.16, 0.49),
+    blue = coated(0x0659c4, null, 0.53, 1.05)
+  const glass = coated(0x0b1728, null, 0.58, 0.64),
+    black = paint(0x11151c, 0.45),
+    rubber = paint(0x141518, 0.91),
+    silver = paint(0xb8c3ca, 0.26, 0.55)
+  const wheelMat = new T.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.42,
+    envMap: env,
+    envMapIntensity: 0.31,
+    side: T.DoubleSide,
+  })
+  const door = group(body, 0.897, 0.5, Z(1014)),
+    wheels = []
+  function mountDoor(part) {
+    door.add(part)
+    part.position.sub(door.position)
+  }
+  const chin = paint(0x0b0f15)
+  box(body, chin, 0, 0.216, 0, 1.56, 0.15, 4.37, 0.07)
+  box(body, black, 0, 0.486, 0.01, 1.58, 0.47, 4.28, 0.12)
+  // Wheel arches are openings in the body, with recessed black liners.
+  function bottom(x) {
+    const r = min(abs(x - 369), abs(x - 1245))
+    return r > 137 ? 402 : 350 - Math.sqrt(max(0, 137 ** 2 - r ** 2)) * 0.92
+  }
+  const edges = [
+    [0, -0.079],
+    [0.06, -0.043],
+    [0.12, -0.022],
+    [0.177, -0.006],
+    [0.216, 0],
+    [0.24, -0.006],
+    [0.31, -0.016],
+    [0.5, -0.027],
+    [0.68, -0.042],
+    [0.742, -0.046],
+    [0.79, -0.039],
+    [0.9, -0.053],
+    [0.96, -0.076],
+    [1, -0.082],
+  ]
+  function sidePt(s, x, v) {
+    const [, w, t] = sample(flank, x),
+      low = bottom(x)
+    const y = lerp(t, low, v),
+      a = (y - t) / (402 - t),
+      arch = clamp((400 - low) / 91, 0, 1)
+    const dx = sample(edges, a)[1] * (1 - arch * v) + arch * v * 0.008
+    const u =
+      x < 100
+        ? x +
+          max(0, 1 - (x - 47) / 53) *
+            sample(
+              [
+                [140, 41],
+                [165, 31],
+                [195, 49],
+                [237, 1],
+                [310, 1],
+                [340, 11],
+                [400, 40],
+              ],
+              y,
+            )[1]
+        : x
+    return project(s * (w + dx), Y(y), Z(u), u, y)
+  }
+  for (const s of [-1, 1]) {
+    for (const [lo, hi] of [
+      [47, 578],
+      [578, 1014],
+      [1014, 1476],
+    ]) {
+      const panel = surface(
+        body,
+        photo,
+        Math.ceil((hi - lo) / 3),
+        30,
+        (u, v) => sidePt(s, lerp(lo, hi, u), v),
+        s > 0,
+      )
+      if (s > 0 && lo === 578) mountDoor(panel)
+    }
+    box(body, chin, s * 0.853, 0.19, 0, 0.1, 0.065, 1.98, 0.025)
+    for (const p of [369, 1245]) {
+      surface(body, black, 50, 1, (u, v) => {
+        const x = p + 137 * cos(u * PI),
+          pt = sidePt(s, x, 1)
+        return [pt[0] - s * 0.34 * v, pt[1], pt[2]]
+      }).material.side = T.DoubleSide
+      const hub = group(root, s * 0.803, 0.378, Z(p)),
+        rotor = group(hub)
+      wheels.push({ hub, rotor, front: p > 700 })
+      const tyre = mesh(rotor, new T.CylinderGeometry(0.374, 0.374, 0.24, 56), rubber)
+      tyre.rotation.z = PI / 2
+      for (const offset of [-0.092, -0.04, 0.04, 0.092]) {
+        const ring = mesh(rotor, new T.TorusGeometry(0.367, 0.012, 6, 56), rubber, offset)
+        ring.rotation.y = PI / 2
+      }
+      // The tread, machined edges and split spokes rotate together.
+      surface(rotor, wheelMat, 64, 7, (u, v) => {
+        const a = u * 2 * PI,
+          r = 0.377 * v
+        return project(
+          s * (0.126 + 0.015 * sin(v * PI) - 0.012 * (1 - v)),
+          r * sin(a),
+          -r * cos(a),
+          1245 + 114 * v * cos(a),
+          348 - 114 * v * sin(a),
+        )
+      })
+      const lip = mesh(rotor, new T.TorusGeometry(0.301, 0.004, 5, 54), silver, s * 0.137)
+      lip.rotation.y = PI / 2
+    }
+    // Sloping quarter glass and B pillars. The right section hinges at the A pillar.
+    for (const [a, b] of [
+      [122, 579],
+      [579, 1014],
+      [1014, 1035],
+    ]) {
+      const pane = surface(
+        body,
+        photo,
+        48,
+        12,
+        (u, v) => {
+          const x = lerp(a, b, u),
+            [, t, w] = sample(upper, x),
+            [, sw, belt] = sample(flank, x)
+          const h = t + min(10, max(0, belt - t) * 0.42)
+          return project(s * lerp(w, sw - 0.079, v ** 0.87), Y(lerp(h, belt, v)), Z(x), x, lerp(h, belt, v))
+        },
+        s > 0,
+      )
+      if (s === 1 && a === 579) mountDoor(pane)
+    }
+    const mirror = group(body, s * 0.867, 0.941, Z(910))
+    box(mirror, black, s * 0.062, 0, 0, 0.18, 0.045, 0.096, 0.02)
+    oval(mirror, blue, s * 0.135, 0.061, -0.012, 0.113, 0.069, 0.085)
+    oval(mirror, black, s * 0.135, 0.054, 0.026, 0.115, 0.064, 0.057)
+    oval(mirror, silver, s * 0.135, 0.06, 0.06, 0.098, 0.046, 0.025)
+    if (s === 1) mountDoor(mirror)
+  }
+  // Compound curvature of the deck, backlight, roof, windscreen and bonnet.
+  function roof(x, r) {
+    const [, t, w] = sample(upper, x),
+      [, sw, belt] = sample(flank, x)
+    const hood = x >= 1035,
+      edge = hood ? sw - 0.079 : w
+    const ridge = hood
+      ? Math.exp(-(((abs(r) - 0.53) / 0.066) ** 2)) * min(1, (x - 1035) / 48, (1476 - x) / 100) * 0.026
+      : 0
+    const y = Y(t) + ridge - (hood ? 0.018 : min(0.031, max(0, belt - t) * 0.0013)) * r * r
+    return [edge * r, y, Z(x)]
+  }
+  for (const [a, b, mat, span] of [
+    [122, 228, blue, 1],
+    [228, 497, glass, 0.89],
+    [497, 828, blue, 1],
+    [828, 1035, glass, 0.967],
+    [1035, 1476, blue, 1],
+  ]) {
+    for (const [l, r, m] of [
+      [-span, span, mat],
+      ...(span < 1
+        ? [
+            [-1, -span, blue],
+            [span, 1, blue],
+          ]
+        : []),
+    ]) {
+      surface(body, m, 36, 36, (u, v) => roof(lerp(a, b, u), lerp(l, r, v)), true)
+    }
+  }
+  // Raised haunches either side of the deck, joining the rear fenders.
+  for (const s of [-1, 1]) {
+    surface(body, blue, 18, 15, (u, v) => {
+      const x = lerp(47, 180, u),
+        [, w, t] = sample(flank, x)
+      return [s * lerp(w - 0.079, 0.678, v), Y(t) + v * 0.016, Z(x)]
+    })
+  }
+  // End panels curve both horizontally and vertically. UVs preserve the
+  // three-bar lamps, recessed plate surround, lower grille and pony.
+  const ends = [
+    [
+      [0, 0.758, 0.008],
+      [0.13, 0.869, -0.019],
+      [0.21, 0.921, -0.055],
+      [0.37, 0.937, -0.019],
+      [0.49, 0.947, 0.039],
+      [0.68, 0.951, 0.02],
+      [0.8, 0.943, 0.032],
+      [0.935, 0.914, 0.026],
+      [1, 0.888, 0.043],
+    ],
+    [
+      [0, 0.724, -0.056],
+      [0.068, 0.825, -0.009],
+      [0.16, 0.879, -0.035],
+      [0.32, 0.923, -0.08],
+      [0.4, 0.939, 0.03],
+      [0.55, 0.947, 0.057],
+      [0.68, 0.939, 0.016],
+      [0.768, 0.927, 0.058],
+      [0.84, 0.916, 0.022],
+      [1, 0.882, -0.04],
+    ],
+  ]
+  function endPoint(back, r, v) {
+    const [, w, bulge] = sample(ends[+back], v),
+      s = back ? 1 : -1
+    const x = w * r,
+      corner = abs(r) ** 5
+    const y = lerp(back ? 1.027 : 0.867, back ? 0.184 : 0.154, v) - 0.034 * r * r * (1 - v)
+    const z = s * ((back ? 2.4 : 2.39) + bulge - corner * (back ? 0.121 : 0.125))
+    const u = (back ? 1142 : 397) + (back ? 1 : -1) * x * (back ? 339 : 337)
+    return project(x, y, z, u, lerp(back ? 627 : 683, back ? 912 : 920, v) + 9 * r * r * (1 - v))
+  }
+  const taillight = new T.MeshBasicMaterial({
+    color: 0xff2115,
+    transparent: true,
+    opacity: 0.06,
+    side: T.DoubleSide,
+  })
+  for (const back of [true, false]) {
+    surface(body, photo, 64, 48, (u, v) => endPoint(back, 2 * u - 1, v), !back)
+    for (const s of [-1, 1]) {
+      surface(body, blue, 22, 36, (u, v) => {
+        const start = endPoint(back, s, v),
+          p = sidePt(s, back ? 47 : 1476, v)
+        return [
+          lerp(start[0], p[0], u) + s * 0.018 * sin(u * PI),
+          lerp(start[1], p[1], u),
+          lerp(start[2], p[2], u),
+        ]
+      })
+    }
+    surface(body, blue, 64, 16, (u, v) => {
+      const r = 2 * u - 1,
+        p = endPoint(back, r, 0),
+        q = roof(back ? 155 : 1430, r)
+      return [lerp(p[0], q[0], v), lerp(p[1], q[1], v) + 0.012 * sin(v * PI), lerp(p[2], q[2], v)]
+    })
+  }
+  for (const s of [-1, 1]) {
+    for (const r of [0.566, 0.688, 0.81]) {
+      surface(body, taillight, 4, 12, (u, v) => {
+        const p = endPoint(true, s * (r + (u - 0.5) * 0.063), 0.137 + v * 0.186)
+        return [p[0], p[1], p[2] + 0.008]
+      })
+    }
+    const tail = mesh(body, new T.TorusGeometry(0.061, 0.008, 10, 30), silver, s * 0.647, 0.226, 2.42)
+    mesh(body, new T.CircleGeometry(0.058, 32), black, s * 0.647, 0.226, tail.position.z)
+    box(body, black, s * 0.411, 0.817, 0.35, 0.47, 0.64, 0.19, 0.085)
+    box(body, black, s * 0.411, 1.105, 0.368, 0.24, 0.19, 0.126, 0.055)
+  }
+  box(body, taillight, 0, 1.327, Z(483), 0.44, 0.018, 0.028, 0.008)
+  oval(body, blue, 0, 1.38, Z(556), 0.042, 0.034, 0.096)
+  root.traverse((o) => {
+    if (o.isMesh) o.castShadow = true
+  })
+  shade(root, 0, 0, 3.12, 6.55, 0.91)
+  shade(root, 0, 0, 2.52, 5.7, 0.94)
+  return {
+    root,
+    door,
+    update(dist, steer, braking, roll) {
+      for (const { hub, rotor, front } of wheels) {
+        rotor.rotation.x -= dist / 0.377
+        if (front) hub.rotation.y = -steer
+      }
+      taillight.opacity = braking ? 0.91 : 0.085
+      body.rotation.z = roll
+    },
+  }
+}
